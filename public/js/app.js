@@ -1,5 +1,8 @@
 import { createEngine, localAgent } from "./engine.js";
 import { I18N } from "./i18n.js";
+import { createLiveBuses, nowMinutes } from "./live.js";
+import { createGuide } from "./guide.js";
+import { createCityHall } from "./cityhall.js";
 import { icon } from "./icons.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -20,7 +23,7 @@ const state = {
   gps: { status: "idle", lat: null, lon: null, accuracy: null },
   weatherMode: "live", busDelay: false, liveWeather: null,
   plan: null, selectedMode: null,
-  layers: { lines: false, stops: true, bike: true, parking: false },
+  layers: { live: true, lines: false, stops: true, bike: true, parking: false },
   is3d: !isMobile(), // 3D buildings cost GPU on phones: start in 2D there
   tab: "route", sheet: "half",
   chat: [], ai: "local", busy: false, aiOpen: false, chipsLang: null,
@@ -29,6 +32,17 @@ const state = {
 };
 const t = () => I18N[state.lang];
 let engine, map, data, planSeq = 0, popup = null, btn3d = null;
+let live = null, guide = null, cityHall = null, initialTab = null;
+// what the feature modules (guide.js, cityhall.js) may use from the app
+const ui = {
+  get map() { return map; }, get engine() { return engine; }, state, I18N,
+  t: () => t(), esc: (s) => esc(s), icon: (...a) => icon(...a), fc: (f) => fc(f), firstSymbolLayer: () => firstSymbolLayer(),
+  openPopup: (ll, html) => openPopup(ll, html), mapPadding: () => mapPadding(), setSheet: (s) => setSheet(s, false), // feature views move the map themselves
+  // collapse the sheet on phones first, then move the map once the sheet has its final size
+  moveMap: (fn) => { if (isMobile() && state.sheet !== "min") { setSheet("min", false); setTimeout(fn, 300); } else fn(); },
+  isMobile: () => isMobile(), reducedMotion: () => reducedMotion(), goPlace: (id, k) => goPlace(id, k),
+  getLog: () => getLog(), toast: (m) => toast(m),
+};
 const markers = {};
 let endMarkers = [];
 let meMarker = null, gpsWatch = null;
@@ -40,20 +54,28 @@ let FALLBACK_FROM = "camin1";
   const [places, transit, poi] = await Promise.all(["places", "transit", "poi"].map((f) => fetch(`data/${f}.json`).then((r) => r.json())));
   data = { places, transit, poi };
   engine = createEngine({ places, transit, poi });
+  live = createLiveBuses(engine);
+  guide = createGuide(ui);
+  cityHall = createCityHall(ui);
   hydrateIcons();
   bindUI();
   applyI18n();
   initMap();
   checkAI();
   loadWeather();
-  loadCampus();
   loadDefaultSchedule("med", "mon");
   addBotMessage(t().welcome, { welcome: true });
+  await loadCampus(); // rides feed the planner: load them before the first plan
   if (state.from === "gps" || state.to === "gps") locate(); else plan();
+  if (initialTab && initialTab !== "route") setTab(initialTab);
+  setInterval(tickBuses, isMobile() ? 2000 : 1000);
+  document.addEventListener("visibilitychange", tickBuses);
+  initPWA();
 })();
 
 function readHash(initial = false) {
   const h = new URLSearchParams(location.hash.slice(1));
+  if (initial && ["route", "campus", "places", "data"].includes(h.get("tab"))) initialTab = h.get("tab");
   // On page load we always start from the user's GPS position; a "from" in the link is only the fallback.
   if (h.get("from")) {
     if (initial && h.get("from") !== "gps") FALLBACK_FROM = h.get("from");
@@ -93,6 +115,8 @@ function applyI18n() {
   if (state.tab === "places") renderPlaces();
   if (state.tab === "data") renderInsights();
   if (state.tab === "campus") renderCampus();
+  guide?.sync();
+  tickBuses();
   const first = $("#chatLog .msg.bot[data-welcome]");
   if (first && state.chat.length === 0) first.innerHTML = md(L.welcome);
 }
@@ -169,18 +193,19 @@ function setTab(name) {
   if (name === "places") renderPlaces();
   if (name === "data") renderInsights();
   if (name === "campus") renderCampus();
+  cityHall?.setVisible(name === "data");
   if (isMobile() && state.sheet === "min" && name !== "route") setSheet("half");
 }
 
 // ----- mobile bottom sheet: min / half / full, tap or drag the handle -----
-function setSheet(s) {
+function setSheet(s, refit = true) {
   state.sheet = s;
   const p = $("#panel");
   p.style.height = "";
   p.dataset.sheet = s;
   $("#sheetHandle").setAttribute("aria-expanded", String(s !== "min"));
   clearTimeout(setSheet.timer);
-  if (s !== "full" && state.plan) setSheet.timer = setTimeout(() => drawRoute(true), 300); // re-fit route above the sheet
+  if (refit && s !== "full" && state.plan) setSheet.timer = setTimeout(() => drawRoute(true), 300); // re-fit route above the sheet
 }
 function bindSheet() {
   const handle = $("#sheetHandle"), panel = $("#panel");
@@ -432,6 +457,9 @@ function addLayers() {
   map.addLayer({ id: "um-parking", type: "circle", source: "um-parking", minzoom: 13, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 4, 17, 9], "circle-color": "#1D4ED8", "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.5 } });
   map.addLayer({ id: "um-parking-p", type: "symbol", source: "um-parking", minzoom: 15, layout: { "text-field": "P", "text-font": ["Noto Sans Bold"], "text-size": 11, "text-allow-overlap": true }, paint: { "text-color": "#FFFFFF" } });
 
+  addBusLayer();
+  guide.addLayers();
+  cityHall.addLayers();
   applyLayerVisibility();
   drawRoute(false);
 
@@ -451,7 +479,12 @@ function addLayers() {
       const f = e.features[0].properties;
       openPopup(e.lngLat, `<div class="pop-title"><span class="line-chip" style="background:${f.color}">${esc(f.ref)}</span> ${esc(f.from)} → ${esc(f.to)}</div>`);
     });
-    for (const id of ["um-stops", "um-parking", "um-lines"]) {
+    map.on("click", "um-buses", (e) => {
+      const b = e.features[0].properties, L = t();
+      openPopup(e.lngLat, `<div class="pop-title">${icon("bus", 16)} <span class="line-chip" style="background:${esc(b.color)}">${esc(b.ref)}</span> ${esc(L.busTo)} ${esc(b.to)}</div>
+        <div class="pop-sub">${esc(L.busNext)}: <b>${esc(b.next)}</b> (${esc(L.busIn(Number(b.nextMin)))})</div><div class="pop-sub pop-fine">${esc(L.busSim)}</div>`);
+    });
+    for (const id of ["um-stops", "um-parking", "um-lines", "um-buses"]) {
       map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
     }
@@ -473,6 +506,29 @@ function applyLayerVisibility() {
   map.setLayoutProperty("um-bike", "visibility", vis(state.layers.bike));
   map.setLayoutProperty("um-parking", "visibility", vis(state.layers.parking));
   map.setLayoutProperty("um-parking-p", "visibility", vis(state.layers.parking));
+  tickBuses();
+}
+
+// ---------- live buses (simulated from the estimated timetable, see live.js) ----------
+function addBusLayer() {
+  if (map.getSource("um-buses")) return;
+  map.addSource("um-buses", { type: "geojson", data: fc([]) });
+  map.addLayer({ id: "um-buses", type: "circle", source: "um-buses", minzoom: 11, paint: {
+    "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["get", "hl"], 6, 3.5], 15, ["case", ["get", "hl"], 13, 9.5]],
+    "circle-color": ["get", "color"], "circle-opacity": ["case", ["get", "dim"], 0.35, 1],
+    "circle-stroke-color": "#FFFFFF", "circle-stroke-width": ["case", ["get", "hl"], 3, 1.5], "circle-stroke-opacity": ["case", ["get", "dim"], 0.35, 1],
+  } });
+  map.addLayer({ id: "um-buses-ref", type: "symbol", source: "um-buses", minzoom: 13.8, layout: { "text-field": ["get", "ref"], "text-font": ["Noto Sans Bold"], "text-size": 10, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": "#FFFFFF", "text-opacity": ["case", ["get", "dim"], 0.4, 1] } });
+}
+function tickBuses() {
+  if (!live || document.hidden) return;
+  const list = state.layers.live ? live.positions(nowMinutes(), { delayed: state.busDelay }) : [];
+  const L = t(), c = $("#liveCount");
+  if (c) c.textContent = state.layers.live ? (list.length ? L.liveNow(list.length) : L.liveNone) : "";
+  if (!map || !map.getSource("um-buses")) return;
+  const o = selectedOption();
+  const refs = o?.mode === "bus" ? o.lines : null; // highlight the lines of the chosen bus option
+  map.getSource("um-buses").setData(fc(list.map((b) => ({ type: "Feature", properties: { ref: b.ref, color: b.color, to: b.to, next: b.next, nextMin: b.nextMin, hl: Boolean(refs?.includes(b.ref)), dim: Boolean(refs && !refs.includes(b.ref)) }, geometry: { type: "Point", coordinates: b.pos } }))));
 }
 
 function toggle3d() {
@@ -620,7 +676,7 @@ async function sendChat(text) {
     if (!r.ok) throw new Error(r.status);
     res = await r.json();
   } catch {
-    res = { ...(await localAgent(engine, text, ctx)), source: "local" };
+    res = { ...(await localAgent(engine, text, { ...ctx, rides: state.campus.rides })), source: "local" };
   }
   typing.remove();
   const reply = res.reply || t().errorRoute;
@@ -652,6 +708,7 @@ function showNearby(res) {
 
 // ---------- places tab ----------
 function renderPlaces() {
+  guide.render($("#guideBox"));
   const L = t(), q = engine ? $("#placeSearch").value.trim() : "";
   const nq = q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const match = (p) => !nq || `${p.name.ro} ${p.name.hu} ${p.name.en} ${p.addr}`.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(nq);
@@ -688,6 +745,7 @@ function logTrip(p, mode, isChoice = false) {
 }
 
 function renderInsights() {
+  cityHall.render($("#cityHall"));
   const L = t();
   const T = data.transit, POI = data.poi;
   const bikeKm = POI.bikeLanes.reduce((a, w) => a + w.length, 0) / 1000;
@@ -802,12 +860,12 @@ const PRESET_SCHEDULES = {
     mon: [
       { course: "Anatomie și Embriologie (Curs)", room: "Amfiteatrul Mare • Corp Central", toId: "umfst-main", time: "08:00" },
       { course: "Fiziologie (Lucrări Practice)", room: "Lab. Fiziologie • Etaj 2", toId: "umfst-main", time: "10:00" },
-      { course: "Semiologie Medicală (Stagiu)", room: "Spitalul Clinic Județean", toId: "spital-jud", time: "12:00" },
+      { course: "Semiologie Medicală (Stagiu)", room: "Spitalul Clinic Județean", toId: "scjm", time: "12:00" },
     ],
     tue: [
       { course: "Biochimie Medicală", room: "Corp Central • Sala B4", toId: "umfst-main", time: "08:00" },
       { course: "Histologie și Biologie Celulară", room: "Corp Central • Lab. H2", toId: "umfst-main", time: "11:00" },
-      { course: "Urgențe Medico-Chirurgicale", room: "Spitalul Clinic de Urgență (SMURD)", toId: "spital-urg", time: "14:00" },
+      { course: "Urgențe Medico-Chirurgicale", room: "Spitalul Clinic de Urgență (SMURD)", toId: "scju", time: "14:00" },
     ],
     wed: [
       { course: "Microbiologie și Virusologie", room: "Corp Central • Lab. M1", toId: "umfst-main", time: "08:00" },
@@ -815,11 +873,11 @@ const PRESET_SCHEDULES = {
     ],
     thu: [
       { course: "Farmacologie Clinică", room: "Corp Central • Sala 12", toId: "umfst-main", time: "08:00" },
-      { course: "Chirurgie Generală (Stagiu)", room: "Spitalul Clinic Județean", toId: "spital-jud", time: "11:00" },
+      { course: "Chirurgie Generală (Stagiu)", room: "Spitalul Clinic Județean", toId: "scjm", time: "11:00" },
     ],
     fri: [
       { course: "Genetica Medicală", room: "Centrul de Cercetări • Corp Central", toId: "umfst-main", time: "09:00" },
-      { course: "Cardiologie (Stagiu Clinic)", room: "Spitalul Clinic de Urgență", toId: "spital-urg", time: "12:00" },
+      { course: "Cardiologie (Stagiu Clinic)", room: "Spitalul Clinic de Urgență", toId: "scju", time: "12:00" },
     ],
   },
   dent: {
@@ -828,19 +886,19 @@ const PRESET_SCHEDULES = {
       { course: "Materiale Dentare", room: "Corp Central • Sala D3", toId: "umfst-main", time: "10:00" },
     ],
     tue: [
-      { course: "Protetică Dentară Fixă", room: "Clinica Stomatologică • Centru", toId: "centru", time: "08:00" },
+      { course: "Protetică Dentară Fixă", room: "Clinica Stomatologică • Centru", toId: "trandafirilor", time: "08:00" },
       { course: "Odontoterapie Restauratoare", room: "Corp Central • Lab D2", toId: "umfst-main", time: "12:00" },
     ],
     wed: [
-      { course: "Ortodonție și Ortopedie Dento-Facială", room: "Clinica Stomatologică • Centru", toId: "centru", time: "09:00" },
+      { course: "Ortodonție și Ortopedie Dento-Facială", room: "Clinica Stomatologică • Centru", toId: "trandafirilor", time: "09:00" },
       { course: "Radiologie Dentară", room: "Corp Central • Sala R1", toId: "umfst-main", time: "12:00" },
     ],
     thu: [
-      { course: "Chirurgie Orală și Maxilo-Facială", room: "Spitalul Clinic Județean", toId: "spital-jud", time: "08:00" },
+      { course: "Chirurgie Orală și Maxilo-Facială", room: "Spitalul Clinic Județean", toId: "scjm", time: "08:00" },
       { course: "Parodontologie", room: "Corp Central • Sala D4", toId: "umfst-main", time: "11:00" },
     ],
     fri: [
-      { course: "Endodonție Clinică", room: "Clinica Stomatologică • Centru", toId: "centru", time: "10:00" },
+      { course: "Endodonție Clinică", room: "Clinica Stomatologică • Centru", toId: "trandafirilor", time: "10:00" },
     ],
   },
   farm: {
@@ -854,7 +912,7 @@ const PRESET_SCHEDULES = {
     ],
     wed: [
       { course: "Chimie Analitică Instrumentală", room: "Corp Farmacie • Lab A1", toId: "umfst-main", time: "09:00" },
-      { course: "Farmacie Clinică", room: "Spitalul Clinic Județean", toId: "spital-jud", time: "12:00" },
+      { course: "Farmacie Clinică", room: "Spitalul Clinic Județean", toId: "scjm", time: "12:00" },
     ],
     thu: [
       { course: "Biofarmacie și Farmacocinetică", room: "Corp Farmacie • Sala F2", toId: "umfst-main", time: "08:00" },
@@ -948,55 +1006,76 @@ function parseIcsText(text) {
   return events.length ? events.slice(0, 8) : PRESET_SCHEDULES.med.mon;
 }
 
+// Campus data lives on the Node server (/api/campus). On plain static hosting (no API) it is
+// kept in the browser instead (localStorage), so booking/publishing/voting still work in a demo.
+const CAMPUS_KEY = "um-campus";
+const seedCampus = () => fetch("data/campus_rides.json", { cache: "no-store" }).then((x) => x.json()).catch(() => ({ rides: [], shuttles: [] }));
+let campusServer = false;
 async function loadCampus() {
   try {
     const r = await fetch("api/campus");
-    if (r.ok) state.campus = await r.json();
-    else state.campus = await fetch("data/campus_rides.json").then((x) => x.json());
-  } catch {
-    state.campus = await fetch("data/campus_rides.json").then((x) => x.json());
+    if (r.ok) { state.campus = await r.json(); campusServer = true; }
+  } catch { /* static hosting */ }
+  if (!campusServer) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(CAMPUS_KEY) || "null"); } catch { }
+    state.campus = saved?.rides ? saved : await seedCampus();
   }
+  state.campus.rides ||= []; state.campus.shuttles ||= [];
   bindCampusForm();
   renderCampus();
 }
+// POST to the server when there is one, otherwise apply the change locally. Returns false on a server refusal.
+async function campusAction(path, body, applyLocal) {
+  if (campusServer) {
+    try {
+      const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const res = await r.json().catch(() => ({}));
+      if (res.campus) state.campus = res.campus;
+      return r.ok;
+    } catch { return false; }
+  }
+  const ok = applyLocal() !== false;
+  try { localStorage.setItem(CAMPUS_KEY, JSON.stringify(state.campus)); } catch { }
+  return ok;
+}
 
 let campusBound = false;
+const campusSel = { fac: "med", day: "mon" };
+function fillCampusSelects() {
+  const L = t();
+  const fac = $("#groupPresetSel"), day = $("#dayPresetSel");
+  if (!fac) return;
+  fac.innerHTML = Object.keys(PRESET_SCHEDULES).map((k) => `<option value="${k}">${esc(L.facs[k])}</option>`).join("");
+  day.innerHTML = Object.keys(L.days).map((k) => `<option value="${k}">${esc(L.days[k])}</option>`).join("");
+  fac.value = campusSel.fac; day.value = campusSel.day;
+  const opts = engine.placeList.map((p) => `<option value="${p.id}">${esc(p.name[state.lang])}</option>`).join("");
+  for (const [sel, def] of [[$("#rideFromSel"), "camin1"], [$("#rideToSel"), "umfst-main"]]) { const v = sel.value || def; sel.innerHTML = opts; sel.value = v; }
+  $("#rideDriverInp").placeholder = L.csName;
+  $("#rideCarInp").placeholder = L.csCar;
+}
 function bindCampusForm() {
   if (campusBound) return;
   campusBound = true;
+  fillCampusSelects();
+  const updateSched = () => { campusSel.fac = $("#groupPresetSel").value; campusSel.day = $("#dayPresetSel").value; loadDefaultSchedule(campusSel.fac, campusSel.day); };
+  $("#groupPresetSel").addEventListener("change", updateSched);
+  $("#dayPresetSel").addEventListener("change", updateSched);
 
-  const updateSchedFromSelects = () => {
-    const f = $("#groupPresetSel")?.value || "med";
-    const d = $("#dayPresetSel")?.value || "mon";
-    loadDefaultSchedule(f, d);
-  };
-  $("#groupPresetSel")?.addEventListener("change", updateSchedFromSelects);
-  $("#dayPresetSel")?.addEventListener("change", updateSchedFromSelects);
-
-  $("#resetDemoBtn")?.addEventListener("click", async () => {
-    state.campus = await fetch("data/campus_rides.json").then((x) => x.json());
-    renderCampus();
-    plan();
+  $("#resetDemoBtn").addEventListener("click", async () => {
+    try { localStorage.removeItem(CAMPUS_KEY); } catch { }
+    if (!campusServer || !(await campusAction("api/campus/reset", {}, () => { }))) state.campus = await seedCampus();
+    renderCampus(); plan(); toast(t().csResetDone);
   });
 
-  $("#icsFileInput")?.addEventListener("change", async (e) => {
+  $("#icsFileInput").addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const text = await file.text();
-    state.schedule = parseIcsText(text);
+    state.schedule = parseIcsText(await file.text());
     renderCampus();
   });
 
-  const optsHtml = engine.placeList
-    .map((p) => `<option value="${p.id}">${esc(p.name[state.lang])}</option>`)
-    .join("");
-  if ($("#rideFromSel")) $("#rideFromSel").innerHTML = optsHtml;
-  if ($("#rideToSel")) {
-    $("#rideToSel").innerHTML = optsHtml;
-    $("#rideToSel").value = "umfst-main";
-  }
-
-  $("#offerRideForm")?.addEventListener("submit", async (e) => {
+  $("#offerRideForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const payload = {
       driver: $("#rideDriverInp").value.trim(),
@@ -1007,147 +1086,140 @@ function bindCampusForm() {
       seats: $("#rideSeatsInp").value,
       car: $("#rideCarInp").value.trim() || "Auto Student • MS",
     };
-    try {
-      const r = await fetch("api/campus/rides", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (r.ok) {
-        const res = await r.json();
-        state.campus = res.campus;
-      }
-    } catch {
-      const fromP = engine.resolvePlace(payload.fromId);
+    await campusAction("api/campus/rides", payload, () => {
+      const fromP = engine.resolvePlace(payload.fromId) || engine.placeList[0];
       state.campus.rides.unshift({
-        id: `ride-${Date.now()}`,
-        badge: "@stud.umfst.ro",
-        fromLabel: fromP.name.ro,
-        lat: fromP.lat,
-        lon: fromP.lon,
-        ...payload,
-        seats: Number(payload.seats),
+        id: `ride-${Date.now()}`, badge: "@stud.umfst.ro", ...payload,
+        driver: payload.driver.slice(0, 40) || "Student UMFST",
+        fromId: fromP.id, fromLabel: fromP.name.ro, lat: fromP.lat, lon: fromP.lon,
+        seats: Math.max(1, Math.min(4, Number(payload.seats) || 3)),
       });
-    }
+    });
     e.target.reset();
-    renderCampus();
-    plan();
+    e.target.closest("details").open = false;
+    fillCampusSelects();
+    renderCampus(); plan();
+    toast(t().csPublished);
   });
 }
 
 function renderCampus() {
   const L = t();
-  // 1. Orar
+  if (campusBound) fillCampusSelects();
+  const place = (id) => { const p = engine.resolvePlace(id); return p ? engine.placeShort(p, state.lang) : id; };
+
+  // 1. timetable
   const schedEl = $("#scheduleList");
   if (schedEl) {
-    schedEl.innerHTML = state.schedule
-      .map(
-        (ev, idx) => `
-      <div class="cov-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div>
-          <div class="cov-name">🕒 ${esc(ev.time)} • ${esc(ev.course)}</div>
-          <div class="cov-sub">📍 ${esc(ev.room)}</div>
-        </div>
-        <button type="button" class="btn btn-primary" data-sched-idx="${idx}" style="white-space:nowrap;padding:6px 10px;font-size:0.8rem;">${esc(L.goToClass)}</button>
-      </div>`
-      )
-      .join("");
-    $$("[data-sched-idx]", schedEl).forEach((btn) =>
-      btn.addEventListener("click", () => {
-        const ev = state.schedule[Number(btn.dataset.schedIdx)];
-        state.to = ev.toId;
-        state.arriveBy = ev.time;
-        fillSelects();
-        syncTimeUI();
-        setTab("route");
-        plan();
-      })
-    );
+    schedEl.innerHTML = state.schedule.map((ev, idx) => `
+      <div class="cs-row">
+        <span class="cs-time">${esc(ev.time)}</span>
+        <span class="cs-main"><span class="cs-name">${esc(ev.course)}</span><span class="cs-sub">${esc(ev.room)}</span></span>
+        <button type="button" class="btn btn-primary cs-go" data-sched-idx="${idx}" aria-label="${esc(L.csGo)}: ${esc(ev.course)}" title="${esc(L.csGo)}">${icon("nav", 18)}</button>
+      </div>`).join("");
+    $$("[data-sched-idx]", schedEl).forEach((btn) => btn.addEventListener("click", () => {
+      const ev = state.schedule[Number(btn.dataset.schedIdx)];
+      state.to = ev.toId; state.arriveBy = ev.time;
+      fillSelects(); syncTimeUI(); setTab("route");
+      if (isMobile()) setSheet("half");
+      if (state.from === "gps") locate(); else plan();
+    }));
   }
 
-  // 2. Rideshare
+  // 2. student carpooling
   const ridesEl = $("#ridesList");
   if (ridesEl) {
-    ridesEl.innerHTML = state.campus.rides
-      .map((r) => {
-        const destName = engine.placeShort(engine.resolvePlace(r.toId), state.lang);
-        return `
-      <div class="cov-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div>
-          <div class="cov-name">🚗 ${esc(r.driver)} <span class="badge" style="background:#8B5CF6;color:#fff;">${esc(r.badge)}</span></div>
-          <div class="cov-sub">${esc(r.fromLabel)} → <b>${esc(destName)}</b> (${esc(r.arriveBy)})</div>
-          <div class="cov-sub">Plecare: <b>${esc(r.departAt)}</b> • ${r.seats} locuri • ${esc(r.car)}</div>
-        </div>
-        <button type="button" class="btn btn-soft" data-book-id="${esc(r.id)}" ${r.seats <= 0 ? "disabled" : ""} style="white-space:nowrap;padding:6px 10px;font-size:0.8rem;">
-          ${r.seats > 0 ? esc(L.bookSeat) : "Plin"}
-        </button>
-      </div>`;
-      })
-      .join("");
-    $$("[data-book-id]", ridesEl).forEach((btn) =>
-      btn.addEventListener("click", async () => {
-        const rideId = btn.dataset.bookId;
-        try {
-          const res = await fetch("api/campus/book", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ rideId }),
-          });
-          if (res.ok) state.campus = (await res.json()).campus;
-        } catch {
-          const item = state.campus.rides.find((x) => x.id === rideId);
-          if (item && item.seats > 0) item.seats -= 1;
-        }
-        btn.textContent = L.seatBooked;
-        setTimeout(() => {
-          renderCampus();
-          plan();
-        }, 600);
-      })
-    );
+    ridesEl.innerHTML = state.campus.rides.map((r) => `
+      <div class="cs-row${r.seats <= 0 ? " is-full" : ""}">
+        <span class="cs-avatar" aria-hidden="true">${esc((r.driver || "?").trim()[0] || "?")}</span>
+        <span class="cs-main">
+          <span class="cs-name">${esc(r.driver)} <span class="cs-verified" title="${esc(r.badge || "")}">${icon("check", 12)}${esc(L.csVerified)}</span></span>
+          <span class="cs-sub">${esc(r.fromLabel)} → <b>${esc(place(r.toId))}</b></span>
+          <span class="cs-sub">${icon("clock", 13)}${esc(L.csDepart)} <b>${esc(r.departAt)}</b> → ${esc(r.arriveBy)} • ${esc(r.car)}</span>
+        </span>
+        <span class="cs-side">
+          <span class="cs-seats">${r.seats > 0 ? esc(L.csSeatsLeft(r.seats)) : esc(L.full)}</span>
+          <button type="button" class="btn btn-soft btn-xs" data-book-id="${esc(r.id)}" ${r.seats <= 0 ? "disabled" : ""}>${esc(L.bookSeat)}</button>
+        </span>
+      </div>`).join("");
+    $$("[data-book-id]", ridesEl).forEach((btn) => btn.addEventListener("click", async () => {
+      const rideId = btn.dataset.bookId;
+      btn.disabled = true;
+      const ok = await campusAction("api/campus/book", { rideId }, () => {
+        const item = state.campus.rides.find((x) => x.id === rideId);
+        if (!item || item.seats <= 0) return false;
+        item.seats -= 1;
+      });
+      toast(ok ? L.csBooked : L.full);
+      renderCampus(); plan();
+    }));
   }
 
-  // 3. Shuttle Bus
+  // 3. on-demand shuttle
   const shEl = $("#shuttleList");
   if (shEl) {
-    shEl.innerHTML = state.campus.shuttles
-      .map((s) => {
-        const destName = engine.placeShort(engine.resolvePlace(s.toId), state.lang);
-        const statusBadge = s.active
-          ? `<span class="badge" style="background:#16A34A;color:#fff;">ACTIVAT</span>`
-          : `<span class="badge">${s.studentsCount}/10 studenți</span>`;
-        return `
-      <div class="cov-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div>
-          <div class="cov-name">🚌 ${esc(s.line)} ${statusBadge}</div>
-          <div class="cov-sub">${esc(s.fromName)} → <b>${esc(destName)}</b></div>
-          <div class="cov-sub">Plecare: <b>${esc(s.departAt)}</b> (sosire ${esc(s.arriveBy)}) • ${s.studentsCount}/${s.capacity} locuri</div>
-        </div>
-        <button type="button" class="btn btn-soft" data-sh-id="${esc(s.id)}" style="white-space:nowrap;padding:6px 10px;font-size:0.8rem;">
-          ${esc(L.requestShuttle)}
-        </button>
+    shEl.innerHTML = state.campus.shuttles.map((s) => {
+      const pct = Math.min(100, Math.round((s.studentsCount / (s.capacity || 30)) * 100));
+      return `
+      <div class="cs-row cs-shuttle">
+        <span class="cs-main">
+          <span class="cs-name">${esc(s.line)} ${s.active ? `<span class="badge">${esc(L.csActive)}</span>` : ""}</span>
+          <span class="cs-sub">${esc(s.fromName)} → <b>${esc(place(s.toId))}</b> • ${icon("clock", 13)}${esc(s.departAt)} → ${esc(s.arriveBy)}</span>
+          <span class="cs-progress" role="img" aria-label="${esc(L.csVotes(s.studentsCount, s.capacity))}"><span style="width:${pct}%"></span></span>
+          <span class="cs-sub">${esc(L.csVotes(s.studentsCount, s.capacity))}${s.active ? "" : ` • ${esc(L.csNeed(Math.max(0, 10 - s.studentsCount)))}`}</span>
+        </span>
+        <button type="button" class="btn btn-soft btn-xs" data-sh-id="${esc(s.id)}" ${s.studentsCount >= s.capacity ? "disabled" : ""}>${icon("users", 15)}<span>${esc(L.csJoin)}</span></button>
       </div>`;
-      })
-      .join("");
-    $$("[data-sh-id]", shEl).forEach((btn) =>
-      btn.addEventListener("click", async () => {
-        const shuttleId = btn.dataset.shId;
-        try {
-          const res = await fetch("api/campus/shuttle-vote", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ shuttleId }),
-          });
-          if (res.ok) state.campus = (await res.json()).campus;
-        } catch {
-          const item = state.campus.shuttles.find((x) => x.id === shuttleId);
-          if (item) {
-            item.studentsCount += 1;
-            if (item.studentsCount >= 10) item.active = true;
-          }
-        }
-        renderCampus();
-      })
-    );
+    }).join("");
+    $$("[data-sh-id]", shEl).forEach((btn) => btn.addEventListener("click", async () => {
+      const shuttleId = btn.dataset.shId;
+      btn.disabled = true;
+      const ok = await campusAction("api/campus/shuttle-vote", { shuttleId }, () => {
+        const item = state.campus.shuttles.find((x) => x.id === shuttleId);
+        if (!item || item.studentsCount >= item.capacity) return false;
+        item.studentsCount += 1;
+        if (item.studentsCount >= 10) item.active = true;
+      });
+      toast(ok ? L.csJoined : L.full);
+      renderCampus();
+    }));
   }
+}
+
+// ---------- toast ----------
+function toast(msg) {
+  const el = $("#toast");
+  if (!el || !msg) return;
+  el.innerHTML = `${icon("check", 16)}<span>${esc(msg)}</span>`;
+  el.hidden = false;
+  el.classList.remove("out");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.classList.add("out"); setTimeout(() => (el.hidden = true), 250); }, 3200);
+}
+
+// ---------- installable app (PWA) ----------
+function initPWA() {
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let deferred = null;
+  const btn = $("#installBtn"), tip = $("#installTip");
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
+    navigator.serviceWorker.register("sw.js").catch(() => { });
+  }
+  if (standalone) return;
+  if (isIOS) btn.hidden = false; // iOS has no install prompt: show how to add it to the home screen
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; btn.hidden = false; });
+  window.addEventListener("appinstalled", () => { btn.hidden = true; deferred = null; toast(t().installed); });
+  btn.addEventListener("click", async () => {
+    if (deferred) {
+      deferred.prompt();
+      const { outcome } = await deferred.userChoice.catch(() => ({}));
+      if (outcome === "accepted") btn.hidden = true;
+      deferred = null;
+    } else {
+      tip.hidden = false;
+    }
+  });
+  $("#installTipClose").addEventListener("click", () => (tip.hidden = true));
+  window.addEventListener("offline", () => toast(t().offline));
 }

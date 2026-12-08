@@ -296,23 +296,128 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
-:root,
-[data-theme="dark"] {
-  color-scheme: dark;
+/* native <option> lists follow the theme */
+select.select option, select.select optgroup { background-color: var(--surface); color: var(--text); }
+
+/* ---------- v7 components ---------- */
+.btn-xs { min-height: 36px; padding: 0 11px; font-size: 13px; gap: 6px; border-radius: 10px; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+a.btn { text-decoration: none; }
+.icon-only { width: 40px; padding: 0; }
+.mini-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin: 0 0 4px 2px; }
+.pop-fine { font-size: 11.5px; margin-bottom: 0; }
+
+/* toast */
+.toast { position: absolute; z-index: 60; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: min(92vw, 420px); padding: 10px 16px; border-radius: 999px; background: var(--text); color: var(--surface); font-size: 14px; font-weight: 600; box-shadow: var(--shadow); animation: toastIn 220ms var(--ease); }
+.toast .ic { color: #4ADE80; }
+.toast.out { opacity: 0; transform: translate(-50%, -8px); transition: opacity 200ms, transform 200ms; }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, -10px); } }
+
+/* install tip (iOS) */
+.install-tip { position: absolute; z-index: 60; left: 50%; top: 14px; transform: translateX(-50%); width: min(92vw, 400px); display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: start; padding: 14px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); animation: toastIn 220ms var(--ease); }
+.install-tip p { margin: 2px 0 0; font-size: 13.5px; color: var(--text-2); }
+.it-ic { width: 40px; height: 40px; border-radius: 12px; display: grid !important; place-items: center; background: var(--primary); color: #fff; }
+.it-title { font-weight: 700; }
+#installBtn { color: var(--primary-text); }
+
+/* live bus layer chip */
+.layer-live { grid-column: 1 / -1; }
+.lc-text { display: flex; flex-direction: column; line-height: 1.2; }
+.lc-text small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.layer-live:has(input:checked) .ic { animation: livePulse 1.6s infinite; }
+@keyframes livePulse { 50% { opacity: .35; } }
+
+/* cards shared by campus guide & city hall */
+.guide, .ch-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface-2); }
+.guide-head, .ch-head { display: flex; gap: 10px; align-items: flex-start; color: var(--primary-text); }
+.guide-head .ic, .ch-head .ic { margin-top: 2px; }
+.ch-title { font-weight: 700; font-size: 15px; color: var(--text); }
+.ch-sub { font-size: 12.5px; color: var(--muted); }
+.ch-note { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: var(--muted); margin: 0; }
+.ch-note .ic { margin-top: 2px; }
+.guide-campuses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.guide-c { font-size: 12.5px; padding: 6px 4px; line-height: 1.2; }
+.guide-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.guide-actions .btn-primary { flex: 1; }
+.guide .pl-group { margin-top: 4px; }
+.g-list { display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+.g-item { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--r-md); background: transparent; text-align: left; }
+.g-item:hover { background: var(--surface-3); }
+.g-sw { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #fff; }
+.g-main { min-width: 0; }
+.g-name { display: block; font-weight: 700; font-size: 13.5px; overflow-wrap: anywhere; }
+.g-sub { display: block; font-size: 12px; color: var(--muted); }
+
+.ch-toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ch-tg { min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 700; color: var(--text-2); line-height: 1.15; text-align: center; transition: all var(--dur) var(--ease); }
+.ch-tg[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-text); }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+.kpis-3 { grid-template-columns: repeat(3, 1fr); }
+.kpis-3 .kpi { padding: 10px; background: var(--surface); }
+.kpis-3 .kpi .v { font-size: 20px; }
+.kpis-3 .kpi .l { font-size: 11.5px; line-height: 1.3; }
+.ch-card .ins-h { margin: 6px 0 0; }
+.ch-pair { display: grid; grid-template-columns: 12px 1fr; gap: 10px; align-items: start; width: 100%; text-align: left; background: var(--surface); cursor: pointer; }
+.ch-pair:hover { border-color: var(--border-strong); }
+.ch-dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; }
+.ch-pair-main { min-width: 0; }
+.ch-pair .cov-sub { display: block; margin-bottom: 0; }
+.ch-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ch-actions .btn { flex: 1; }
+
+/* campus tab */
+.cs-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.cs-head .view-sub { margin: 2px 0 0; }
+.cs-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface-2); }
+.cs-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 700; }
+.cs-ic { width: 30px; height: 30px; border-radius: 9px; display: grid !important; place-items: center; background: var(--primary-soft); color: var(--primary-text); }
+.cs-badge { margin-left: auto; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #8B5CF6; color: #fff; }
+.cs-filters { display: grid; grid-template-columns: 1.6fr 1fr auto; gap: 6px; }
+.cs-filters .select-sm { background-color: var(--surface); }
+.btn-file { min-height: 40px; padding: 0 10px; font-size: 13px; gap: 6px; cursor: pointer; }
+.btn-file:focus-within { box-shadow: var(--focus); }
+.cs-list { display: flex; flex-direction: column; gap: 6px; }
+.cs-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.cs-row.cs-shuttle { grid-template-columns: 1fr auto; }
+.cs-row.is-full { opacity: .6; }
+.cs-go { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 12px; }
+.cs-time { font-weight: 800; font-size: 15px; color: var(--primary-text); font-variant-numeric: tabular-nums; min-width: 46px; }
+.cs-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cs-name { font-weight: 700; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cs-sub { display: block; font-size: 12.5px; color: var(--muted); }
+.cs-sub .ic { display: inline-block; vertical-align: -2px; margin-right: 3px; }
+.cs-sub b { color: var(--text-2); }
+.cs-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #8B5CF6; color: #fff; font-weight: 800; }
+.cs-verified { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: var(--success-text); background: var(--success-soft); padding: 1px 6px; border-radius: 999px; }
+.cs-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.cs-seats { font-size: 12px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
+.cs-progress { display: block; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; margin: 4px 0 2px; }
+.cs-progress > span { display: block; height: 100%; background: var(--c-bike); border-radius: 3px; }
+.cs-offer { margin-top: 0; background: var(--surface); }
+.cs-form { display: grid; gap: 8px; padding-top: 4px; }
+.cs-form label { min-width: 0; }
+.cs-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cs-grid3 { display: grid; grid-template-columns: 1fr 1fr 80px; gap: 8px; }
+@media (max-width: 899px) {
+  .cs-filters { grid-template-columns: 1fr 1fr; }
+  .btn-file { grid-column: 1 / -1; }
+  .toast, .install-tip { top: 10px; }
 }
 
-[data-theme="light"] {
-  color-scheme: light;
-}
-
-select.select option,
-select.select optgroup {
-  background-color: #131c31;
-  color: #f8fafc;
-}
-
-[data-theme="light"] select.select option,
-[data-theme="light"] select.select optgroup {
-  background-color: #ffffff;
-  color: #0f172a;
+/* v8: UMFST 360° tour dialog */
+.tour-dlg { width: min(1100px, 94vw); height: min(760px, 88vh); max-width: none; max-height: none; padding: 0; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: 0 24px 64px rgba(0,0,0,.35); overflow: hidden; }
+.tour-dlg[open] { display: flex; flex-direction: column; }
+.tour-dlg::backdrop { background: rgba(2,6,23,.6); backdrop-filter: blur(3px); }
+.tour-head { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; }
+.tour-tt { flex: 1; min-width: 0; }
+.tour-frame { position: relative; flex: 1; background: #0B1120; }
+.tour-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.tour-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #CBD5E1; font-size: 14px; }
+.tour-src { display: flex; gap: 6px; align-items: center; margin: 0; padding: 8px 14px; font-size: 12px; opacity: .75; }
+@media (max-width: 640px) {
+  .tour-dlg { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
+  .tour-nt { display: none; }
+  .tour-head { padding-top: max(10px, env(safe-area-inset-top)); }
 }

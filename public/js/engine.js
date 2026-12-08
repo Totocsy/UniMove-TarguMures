@@ -38,7 +38,7 @@ export const fromHHMM = (s) => {
 };
 
 // Deterministic per-line offset so lines do not all depart at the same minute
-const lineOffset = (ref) => [...String(ref)].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 11;
+export const lineOffset = (ref) => [...String(ref)].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 11;
 
 // Estimated headway (minutes) — Transport Local SA does not publish GTFS; this is an estimate.
 export function headwayAt(minOfDay) {
@@ -426,7 +426,10 @@ export function createEngine({ places, transit, poi = {}, fetchFn = globalThis.f
       const destPlace = resolvePlace(r.toId);
       const nearDest = r.toId === B.id || (destPlace && haversine(B, destPlace) <= 1300);
       const nearOrig = haversine(A, { lat: r.lat, lon: r.lon }) <= 3200;
-      return nearDest && nearOrig;
+      // only rides that arrive close to the time the student needs (±45 min)
+      const rideArr = fromHHMM(r.arriveBy);
+      const onTime = rideArr == null || Math.abs(rideArr - targetMin) <= 45;
+      return nearDest && nearOrig && onTime;
     });
 
     sameDestRides.sort((a, b) => {
@@ -435,20 +438,7 @@ export function createEngine({ places, transit, poi = {}, fetchFn = globalThis.f
       return da - db;
     });
 
-    let bestRide = sameDestRides[0] || null;
-    if (!bestRide && straight > 900) {
-      // Fallback dinamic pe coridor: coleg verificat care pleacă din apropierea punctului A spre B
-      bestRide = {
-        id: "ride-live-match",
-        driver: "Darius T. (Student UMFST)",
-        seats: 2,
-        car: "Skoda Fabia • MS 37 UMF",
-        fromLabel: placeShort(A, lang),
-        lat: A.lat + 0.0012,
-        lon: A.lon - 0.0012,
-        departAt: null,
-      };
-    }
+    const bestRide = sameDestRides[0] || null;
 
     if (bestRide) {
       const pickupPt = { lat: bestRide.lat, lon: bestRide.lon };
@@ -463,7 +453,7 @@ export function createEngine({ places, transit, poi = {}, fetchFn = globalThis.f
         car: bestRide.car,
         fromLabel: bestRide.fromLabel,
         duration: totalDur,
-        fixedDepart: bestRide.departAt && Math.abs((fromHHMM(bestRide.arriveBy) ?? targetMin) - targetMin) <= 45 ? fromHHMM(bestRide.departAt) : null,
+        fixedDepart: bestRide.departAt ? fromHHMM(bestRide.departAt) : null,
         distanceKm: (walkToPickup.distance + rideCar.distance) / 1000,
         segments: [
           { kind: "walk", coords: walkToPickup.coords },
@@ -610,8 +600,9 @@ export function createEngine({ places, transit, poi = {}, fetchFn = globalThis.f
 // ---------- multilingual answer templates (local mode) ----------
 const T = {
   ro: {
-    modes: { bus: "autobuzul", bike: "bicicleta/trotineta", walk: "pe jos", car: "mașina" },
+    modes: { rideshare: "mașina unui coleg", bus: "autobuzul", bike: "bicicleta/trotineta", walk: "pe jos", car: "mașina" },
     intro: (a, b, t, km) => `Ca să ajungi de la **${a}** la **${b}**${t ? ` până la **${t}**` : ""} (${km} km):`,
+    recRideshare: (o) => `Îți recomand **ridesharing cu un coleg**: **${o.driver}** (${o.car}) are **${o.seats}** locuri libere; pleacă la **${o.departAt}**${o.fromLabel ? ` din zona **${o.fromLabel}**` : ""}, ${o.duration} min în total. Rezervi locul din meniul „Campus”.`,
     recBus: (o) => `Îți recomand **autobuzul ${o.lines.join(" + ")}**: pleacă la **${o.departAt}**, mergi ${o.walkToStopMin} min până la stația **${o.boardStop}**${o.transferStop ? `, schimbi la **${o.transferStop}**` : ""} și cobori la **${o.alightStop}** (${o.duration} min în total).`,
     recBike: (o) => `Îți recomand **bicicleta/trotineta**: pleacă la **${o.departAt}**, ${o.duration} min${o.laneShare >= 0.05 ? `, ~${Math.round(o.laneShare * 100)}% pe pistă de biciclete` : ""}, economisești ~${o.co2SavedG} g CO₂.`,
     recWalk: (o) => `Îți recomand să mergi **pe jos**: pleacă la **${o.departAt}**, ${o.duration} min (~${o.steps} pași).`,
@@ -631,8 +622,9 @@ const T = {
     help: "Pot să-ți spun cum ajungi oriunde în Târgu Mureș: întreabă de ex. „Cum ajung de la cămin la facultate până la 8?”, „Unde parchez lângă Spitalul de Urgență?”, „Piste de biciclete lângă campusul Iorga?” sau „Plouă, cum ajung la Livezeni?”.",
   },
   hu: {
-    modes: { bus: "busz", bike: "bicikli/roller", walk: "gyalog", car: "autó" },
+    modes: { rideshare: "diáktársad autója", bus: "busz", bike: "bicikli/roller", walk: "gyalog", car: "autó" },
     intro: (a, b, t, km) => `Innen: **${a}** → ide: **${b}**${t ? `, **${t}**-ra` : ""} (${km} km):`,
+    recRideshare: (o) => `**Diák telekocsit** ajánlok: **${o.driver}** (${o.car}) autójában **${o.seats}** szabad hely van; indulás **${o.departAt}**-kor${o.fromLabel ? ` innen: **${o.fromLabel}**` : ""}, összesen ${o.duration} perc. Helyet a „Campus” menüben foglalhatsz.`,
     recBus: (o) => `A **${o.lines.join(" + ")}-es buszt** ajánlom: indulj **${o.departAt}**-kor, ${o.walkToStopMin} perc séta a **${o.boardStop}** megállóig${o.transferStop ? `, átszállás: **${o.transferStop}**` : ""}, leszállás: **${o.alightStop}** (összesen ${o.duration} perc).`,
     recBike: (o) => `A **biciklit/rollert** ajánlom: indulj **${o.departAt}**-kor, ${o.duration} perc${o.laneShare >= 0.05 ? `, kb. ${Math.round(o.laneShare * 100)}% bicikliúton` : ""}, ~${o.co2SavedG} g CO₂ megtakarítás.`,
     recWalk: (o) => `Menj **gyalog**: indulj **${o.departAt}**-kor, ${o.duration} perc (~${o.steps} lépés).`,
@@ -652,8 +644,9 @@ const T = {
     help: "Elmondom, hogyan jutsz el bárhová Marosvásárhelyen. Kérdezd például: „Hogy jutok el a bentlakásból az egyetemre 8-ra?”, „Hol parkoljak a Sürgősségi Kórháznál?”, „Bicikliutak az Iorga campus mellett?” vagy „Esik, hogy jutok a Livezeni karra?”.",
   },
   en: {
-    modes: { bus: "bus", bike: "bike/scooter", walk: "walking", car: "car" },
+    modes: { rideshare: "a fellow student's car", bus: "bus", bike: "bike/scooter", walk: "walking", car: "car" },
     intro: (a, b, t, km) => `From **${a}** to **${b}**${t ? ` by **${t}**` : ""} (${km} km):`,
+    recRideshare: (o) => `I recommend **carpooling with a fellow student**: **${o.driver}** (${o.car}) has **${o.seats}** free seats; leave at **${o.departAt}**${o.fromLabel ? ` from **${o.fromLabel}**` : ""}, ${o.duration} min in total. Book a seat in the “Campus” tab.`,
     recBus: (o) => `I recommend **bus ${o.lines.join(" + ")}**: leave at **${o.departAt}**, walk ${o.walkToStopMin} min to **${o.boardStop}**${o.transferStop ? `, change at **${o.transferStop}**` : ""}, get off at **${o.alightStop}** (${o.duration} min total).`,
     recBike: (o) => `I recommend the **bike/scooter**: leave at **${o.departAt}**, ${o.duration} min${o.laneShare >= 0.05 ? `, ~${Math.round(o.laneShare * 100)}% on bike lanes` : ""}, saving ~${o.co2SavedG} g CO₂.`,
     recWalk: (o) => `I recommend **walking**: leave at **${o.departAt}**, ${o.duration} min (~${o.steps} steps).`,
@@ -695,12 +688,12 @@ export async function localAgent(engine, text, ctx = {}) {
     return { reply, intent: q.intent, nearby: res, focus: target, layer: type };
   }
   if (!q.from || !q.to) return { reply: L.notFound };
-  const plan = await engine.planTrip({ from: q.from, to: q.to, arriveBy: q.arriveBy, conditions: { rain: q.rain || ctx.conditions?.rain, busDelay: q.delayed || ctx.conditions?.busDelay, snow: q.snow }, lang });
+  const plan = await engine.planTrip({ from: q.from, to: q.to, arriveBy: q.arriveBy, conditions: { rain: q.rain || ctx.conditions?.rain, busDelay: q.delayed || ctx.conditions?.busDelay, snow: q.snow }, lang, rides: ctx.rides || [] });
   if (plan.error) return { reply: plan.error === "same_place" ? L.same : L.notFound };
   const rec = plan.options.find((o) => o.recommended);
   const lines = [L.intro(name(q.from), name(q.to), plan.arriveBy, plan.straightKm.toFixed(1))];
   if (plan.conditions.rain) lines.push(L.rain);
-  lines.push({ bus: L.recBus, bike: L.recBike, walk: L.recWalk, car: L.recCar }[rec.mode](rec));
+  lines.push({ rideshare: L.recRideshare, bus: L.recBus, bike: L.recBike, walk: L.recWalk, car: L.recCar }[rec.mode](rec));
   if (rec.mode === "bus") { if (rec.delayMin) lines.push(L.delay); lines.push(L.est); }
   lines.push(L.others);
   return { reply: lines.join("\n"), intent: "trip", plan, query: q };

@@ -8,6 +8,12 @@
   <meta name="description"
     content="Hartă de mobilitate și asistent AI pentru studenții din Târgu Mureș (UMFST): autobuz, bicicletă, pe jos, parcări." />
   <meta name="theme-color" content="#0B1120" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UniMove" />
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563EB'/%3E%3Cpath d='M9 10l5-2 4 2 5-2v14l-5 2-4-2-5 2z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
@@ -18,36 +24,13 @@
   <link rel="preload" href="data/poi.json" as="fetch" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-  <link href="css/styles.css?v=5" rel="stylesheet" />
+  <link href="css/styles.css?v=8" rel="stylesheet" />
   <script>
     (function () {
       var t = localStorage.getItem("um-theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <style>
-    html[data-theme="dark"],
-    html[data-theme="dark"] select {
-      color-scheme: dark !important;
-    }
-
-    html[data-theme="light"],
-    html[data-theme="light"] select {
-      color-scheme: light !important;
-    }
-
-    html[data-theme="dark"] select option,
-    html[data-theme="dark"] select optgroup {
-      background-color: #131c31 !important;
-      color: #f8fafc !important;
-    }
-
-    html[data-theme="light"] select option,
-    html[data-theme="light"] select optgroup {
-      background-color: #ffffff !important;
-      color: #0f172a !important;
-    }
-  </style>
 </head>
 
 <body>
@@ -66,6 +49,7 @@
         <button type="button" class="seg-btn" data-lang="hu" aria-pressed="false">HU</button>
         <button type="button" class="seg-btn" data-lang="en" aria-pressed="false">EN</button>
       </div>
+      <button class="icon-btn" id="installBtn" type="button" hidden data-i18n-aria="install" aria-label="Instalează aplicația"><span data-icon="install"></span></button>
       <button class="icon-btn" id="themeBtn" type="button" data-i18n-aria="theme" aria-label="Schimbă tema"><span
           id="themeIcon"></span></button>
     </div>
@@ -145,67 +129,62 @@
           <p class="note" id="estNote"><span data-icon="info"></span><span data-i18n="estimatedNote"></span></p>
         </section>
 
-        <!-- CAMPUS: ORAR, RIDESHARING & SHUTTLE BUS -->
+        <!-- CAMPUS: timetable, student carpooling, on-demand shuttle -->
         <section class="view" id="view-campus" role="tabpanel" aria-labelledby="tab-campus" hidden>
-          <h2 class="view-title" data-i18n="campusTitle">Smart Campus UMFST</h2>
-          <p class="view-sub" data-i18n="campusSub">Orarul tău, ridesharing între studenți verificați și autobuze
-            speciale la cerere.</p>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <div class="label" style="margin:0;" data-i18n="mySchedule">1. Orarul meu (facultate & zi)</div>
-            <button type="button" id="resetDemoBtn" class="btn btn-ghost" style="padding:4px 8px;font-size:0.75rem;"
-              title="Reface locurile libere pentru prezentare">↻ Reset Demo</button>
+          <div class="cs-head">
+            <div>
+              <h2 class="view-title" data-i18n="campusTitle">Smart Campus UMFST</h2>
+              <p class="view-sub" data-i18n="campusSub"></p>
+            </div>
+            <button type="button" id="resetDemoBtn" class="btn btn-ghost btn-xs"><span data-icon="swap"></span><span data-i18n="csReset">Reset demo</span></button>
           </div>
-          <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-            <select id="groupPresetSel" class="select select-sm" style="flex:2;min-width:150px;">
-              <option value="med">Medicină Generală (An II–IV)</option>
-              <option value="dent">Medicină Dentară (An III)</option>
-              <option value="farm">Farmacie (An III)</option>
-              <option value="ing">Inginerie & IT (An I–II)</option>
-              <option value="lit">Științe & Litere (An II)</option>
-              <option value="econ">Economie & Drept (An I–III)</option>
-            </select>
-            <select id="dayPresetSel" class="select select-sm" style="flex:1;min-width:95px;">
-              <option value="mon">Luni</option>
-              <option value="tue">Marți</option>
-              <option value="wed">Miercuri</option>
-              <option value="thu">Joi</option>
-              <option value="fri">Vineri</option>
-            </select>
-            <label class="btn btn-soft" style="cursor:pointer;margin:0;padding:8px 10px;font-size:0.8rem;"
-              title="Încarcă orar .ics">
-              📂 .ics
-              <input type="file" id="icsFileInput" accept=".ics" hidden />
-            </label>
-          </div>
-          <div id="scheduleList" class="cov" style="margin-bottom:14px;"></div>
 
-          <div class="label" data-i18n="rideshareTitle">2. Student Ridesharing (@stud.umfst.ro)</div>
-          <details class="more" style="margin-bottom:10px;">
-            <summary><span data-icon="car"></span><span data-i18n="offerRide">Oferă locuri în mașina ta</span></summary>
-            <form id="offerRideForm" style="display:grid;gap:8px;padding-top:8px;">
-              <input id="rideDriverInp" class="input" placeholder="Nume & An (ex: Mihai S. - Med III)" required />
-              <select id="rideFromSel" class="select select-sm"></select>
-              <select id="rideToSel" class="select select-sm"></select>
-              <div style="display:flex;gap:8px;">
-                <input id="rideDepartInp" class="input" type="time" value="07:40" required />
-                <input id="rideArriveInp" class="input" type="time" value="08:00" required />
-                <input id="rideSeatsInp" class="input" type="number" min="1" max="4" value="3" style="width:70px;" />
-              </div>
-              <input id="rideCarInp" class="input" placeholder="Mașină & Nr. (ex: Ford Focus • MS 12 UMF)" />
-              <button type="submit" class="btn btn-primary" data-i18n="publishRide">Publică cursa</button>
-            </form>
-          </details>
-          <div id="ridesList" class="cov" style="margin-bottom:14px;"></div>
+          <section class="cs-card" aria-labelledby="csSchedH">
+            <h3 class="cs-title" id="csSchedH"><span class="cs-ic" data-icon="calendar"></span><span data-i18n="csMySchedule">Orarul meu</span></h3>
+            <div class="cs-filters">
+              <label class="sr-only" for="groupPresetSel" data-i18n="csFaculty">Facultatea</label>
+              <select id="groupPresetSel" class="select select-sm"></select>
+              <label class="sr-only" for="dayPresetSel" data-i18n="csDay">Ziua</label>
+              <select id="dayPresetSel" class="select select-sm"></select>
+              <label class="btn btn-soft btn-file"><span data-icon="download"></span><span data-i18n="csImport">Importă .ics</span><input type="file" id="icsFileInput" accept=".ics,text/calendar" class="sr-only" /></label>
+            </div>
+            <div id="scheduleList" class="cs-list"></div>
+          </section>
 
-          <div class="label" data-i18n="shuttleTitle">3. Autobuz Special UMFST (Shuttle la cerere)</div>
-          <div id="shuttleList" class="cov"></div>
+          <section class="cs-card" aria-labelledby="csRidesH">
+            <h3 class="cs-title" id="csRidesH"><span class="cs-ic" data-icon="car"></span><span data-i18n="csRides">Ridesharing</span><span class="cs-badge">@stud.umfst.ro</span></h3>
+            <details class="more cs-offer">
+              <summary><span data-icon="users"></span><span data-i18n="csOffer">Oferă locuri</span></summary>
+              <form id="offerRideForm" class="cs-form">
+                <input id="rideDriverInp" class="input" required maxlength="40" autocomplete="name" />
+                <div class="cs-grid2">
+                  <label><span class="mini-label" data-i18n="csFrom">De unde</span><select id="rideFromSel" class="select select-sm"></select></label>
+                  <label><span class="mini-label" data-i18n="csTo">Unde</span><select id="rideToSel" class="select select-sm"></select></label>
+                </div>
+                <div class="cs-grid3">
+                  <label><span class="mini-label" data-i18n="csDepart">Plecare</span><input id="rideDepartInp" class="input" type="time" value="07:40" required /></label>
+                  <label><span class="mini-label" data-i18n="csArrive">Sosire</span><input id="rideArriveInp" class="input" type="time" value="08:00" required /></label>
+                  <label><span class="mini-label" data-i18n="csSeats">Locuri</span><input id="rideSeatsInp" class="input" type="number" min="1" max="4" value="3" inputmode="numeric" /></label>
+                </div>
+                <input id="rideCarInp" class="input" maxlength="35" />
+                <button type="submit" class="btn btn-primary" data-i18n="publishRide">Publică cursa</button>
+              </form>
+            </details>
+            <div id="ridesList" class="cs-list"></div>
+          </section>
+
+          <section class="cs-card" aria-labelledby="csShH">
+            <h3 class="cs-title" id="csShH"><span class="cs-ic" data-icon="bus"></span><span data-i18n="csShuttle">Shuttle</span></h3>
+            <div id="shuttleList" class="cs-list"></div>
+          </section>
         </section>
 
         <!-- PLACES -->
         <section class="view" id="view-places" role="tabpanel" aria-labelledby="tab-places" hidden>
+          <div id="guideBox"></div>
           <div class="label" data-i18n="mapLayers">Straturi pe hartă</div>
           <div class="layer-grid" id="layerGrid">
+            <label class="layer-chip layer-live"><input type="checkbox" data-layer="live" /><span data-icon="radio"></span><span class="lc-text"><span data-i18n="lyrLive">Autobuze live</span><small id="liveCount"></small></span></label>
             <label class="layer-chip"><input type="checkbox" data-layer="stops" /><span data-icon="stop"></span><span
                 data-i18n="lyrStops">Stații</span></label>
             <label class="layer-chip"><input type="checkbox" data-layer="lines" /><span data-icon="bus"></span><span
@@ -224,6 +203,7 @@
         <section class="view" id="view-data" role="tabpanel" aria-labelledby="tab-data" hidden>
           <h2 class="view-title" data-i18n="insightsTitle"></h2>
           <p class="view-sub" data-i18n="insightsSub"></p>
+          <div id="cityHall"></div>
           <div id="insightsBody"></div>
         </section>
 
@@ -253,10 +233,16 @@
           aria-label="Trimite"><span data-icon="send"></span></button>
       </form>
     </section>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <div class="install-tip" id="installTip" role="dialog" aria-labelledby="installTipH" hidden>
+      <span class="it-ic" data-icon="install"></span>
+      <div><div class="it-title" id="installTipH" data-i18n="iosInstallTitle">Instalează</div><p data-i18n="iosInstall"></p></div>
+      <button type="button" class="icon-btn sm" id="installTipClose" data-i18n-aria="close" aria-label="Închide"><span data-icon="x"></span></button>
+    </div>
   </main>
 
   <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=8"></script>
 </body>
 
 </html>

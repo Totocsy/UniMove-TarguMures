@@ -26,7 +26,7 @@ Dacă API-ul nu răspunde, aplicația revine automat la motorul local.
 
 ## Publicare pe alwaysdata (HTTPS → GPS merge și pe telefon)
 
-1. Urcă fișierele din `unimove-deploy.zip` (sau folderul fără `node_modules`) în `~/unimove/` prin SFTP/SSH (`ssh-<cont>.alwaysdata.net`).
+1. Urcă folderul proiectului (fără `node_modules`) în `~/unimove/` prin SFTP/SSH (`ssh-<cont>.alwaysdata.net`).
 2. Prin SSH: `cd ~/unimove && npm install --omit=dev`
 3. Admin alwaysdata → **Web → Sites → Add a site**:
    - Addresses: ex. `unimove.domeniultau.ro` (sau `<cont>.alwaysdata.net/unimove`)

@@ -1,0 +1,15 @@
+[out:json][timeout:60];
+(
+  way["building"](around:280,46.55495,24.58167);
+  way["building"](around:200,46.54718,24.56824);
+  way["building"](around:180,46.5382,24.59846);
+  way["building"](around:170,46.5531,24.5733);
+  node["entrance"](around:280,46.55495,24.58167);
+  node["entrance"](around:200,46.54718,24.56824);
+  node["entrance"](around:180,46.5382,24.59846);
+  node["amenity"~"^(library|cafe|fast_food|restaurant|atm|pharmacy|bicycle_parking|canteen)$"](around:350,46.55495,24.58167);
+  node["amenity"~"^(library|cafe|fast_food|restaurant|atm|pharmacy|bicycle_parking|canteen)$"](around:300,46.54718,24.56824);
+  node["amenity"~"^(library|cafe|fast_food|restaurant|atm|pharmacy|bicycle_parking|canteen)$"](around:300,46.5382,24.59846);
+  node["amenity"~"^(library|cafe|fast_food|restaurant|atm|pharmacy|bicycle_parking|canteen)$"](around:300,46.5531,24.5733);
+);
+out body geom;

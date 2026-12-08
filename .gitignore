@@ -1,2 +1,5 @@
 node_modules/
 .env
+campus_state.json
+.claude/
+.DS_Store

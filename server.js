@@ -7,7 +7,9 @@ import { createEngine, localAgent } from "./public/js/engine.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(here, "public");
-const RIDES_FILE = path.join(PUBLIC, "data", "campus_rides.json");
+// campus_rides.json is the demo seed (read-only); live changes go to campus_state.json (git-ignored)
+const RIDES_SEED = path.join(PUBLIC, "data", "campus_rides.json");
+const RIDES_STATE = path.join(here, "campus_state.json");
 const PORT = Number(process.env.ALWAYSDATA_HTTPD_PORT || process.env.PORT) || 5173;
 const HOST = process.env.ALWAYSDATA_HTTPD_IP || process.env.IP || undefined;
 const ON_HOSTING = Boolean(process.env.ALWAYSDATA_HTTPD_PORT || process.env.IP);
@@ -20,16 +22,30 @@ const engine = createEngine({
   poi: readJSON("poi.json"),
 });
 
-function readCampusData() {
+function readSeed() {
   try {
-    return JSON.parse(fs.readFileSync(RIDES_FILE, "utf8"));
+    const d = JSON.parse(fs.readFileSync(RIDES_SEED, "utf8"));
+    return { rides: Array.isArray(d.rides) ? d.rides : [], shuttles: Array.isArray(d.shuttles) ? d.shuttles : [] };
   } catch {
     return { rides: [], shuttles: [] };
   }
 }
+let campusData = null;
+function readCampusData() {
+  if (!campusData) {
+    try {
+      const d = JSON.parse(fs.readFileSync(RIDES_STATE, "utf8"));
+      campusData = { rides: Array.isArray(d.rides) ? d.rides : [], shuttles: Array.isArray(d.shuttles) ? d.shuttles : [] };
+    } catch {
+      campusData = readSeed();
+    }
+  }
+  return campusData;
+}
 
 function writeCampusData(data) {
-  fs.writeFileSync(RIDES_FILE, JSON.stringify(data, null, 2), "utf8");
+  campusData = data;
+  try { fs.writeFileSync(RIDES_STATE, JSON.stringify(data, null, 2), "utf8"); } catch { /* read-only disk: keep in memory */ }
 }
 
 // ---------- Claude (optional) ----------
@@ -96,7 +112,10 @@ function systemPrompt() {
   const places = engine.placeList.map((p) => `${p.id}: ${p.name.ro} (${p.addr})`).join("\n");
   return `You are UniMove, a smart campus mobility assistant for students in Târgu Mureș, Romania (UMFST).
 Answer in the user's language (Romanian, Hungarian or English).
-Highlight student carpooling/ridesharing when a verified peer ride is available, alongside bus, bike, and walking.
+Use the tools for any question about routes, times, parking, bike lanes, stops or weather; never invent bus lines, stops, times or rideshare drivers.
+Highlight student carpooling/ridesharing only when plan_trip returns a verified peer ride (seats are booked in the app's "Campus" tab), alongside bus, bike and walking.
+Bus timetables are estimated (Transport Local does not publish GTFS) — mention it briefly when you give bus times.
+The place id "gps" is the user's current GPS position (available when the context says gps=yes). If the user gives no starting point, or says "from here"/"de aici"/"innen", start from the selected "from" place.
 Keep answers short (2-5 sentences), with the recommended option first and its exact departure time. Use **bold** for key times, lines and places.
 Known places:
 ${places}`;
@@ -152,6 +171,7 @@ async function claudeAgent(messages, ctx) {
       tools: TOOLS,
       messages: convo,
     });
+    if (response.stop_reason === "refusal") return { reply: null, refused: true, ...state };
     if (response.stop_reason !== "tool_use") {
       const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
       return { reply: text, ...state };
@@ -181,6 +201,7 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon",
+  ".webmanifest": "application/manifest+json",
 };
 
 function send(res, status, body, type = "application/json; charset=utf-8") {
@@ -213,6 +234,8 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const campus = readCampusData();
       const fromPlace = engine.resolvePlace(body.fromId) || engine.placeList[0];
+      const toPlace = engine.resolvePlace(body.toId) || engine.placeById["umfst-main"];
+      const hhmm = (v, d) => (/^\d{2}:\d{2}$/.test(String(v)) ? String(v) : d);
       const newRide = {
         id: `ride-${Date.now()}`,
         driver: String(body.driver || "Student UMFST").slice(0, 40),
@@ -221,13 +244,14 @@ const server = http.createServer(async (req, res) => {
         fromLabel: fromPlace.name.ro,
         lat: fromPlace.lat,
         lon: fromPlace.lon,
-        toId: String(body.toId || "umfst-main"),
-        arriveBy: String(body.arriveBy || "08:00"),
-        departAt: String(body.departAt || "07:40"),
+        toId: toPlace.id,
+        arriveBy: hhmm(body.arriveBy, "08:00"),
+        departAt: hhmm(body.departAt, "07:40"),
         seats: Math.max(1, Math.min(4, Number(body.seats) || 3)),
         car: String(body.car || "Auto Student • MS").slice(0, 35),
       };
       campus.rides.unshift(newRide);
+      campus.rides = campus.rides.slice(0, 50);
       writeCampusData(campus);
       return send(res, 200, { ok: true, ride: newRide, campus });
     }
@@ -246,11 +270,16 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const campus = readCampusData();
       const sh = campus.shuttles.find((s) => s.id === body.shuttleId);
-      if (sh) {
-        sh.studentsCount += 1;
-        if (sh.studentsCount >= 10) sh.active = true;
-        writeCampusData(campus);
-      }
+      if (!sh || sh.studentsCount >= sh.capacity) return send(res, 400, { error: "Autobuzul este plin.", campus });
+      sh.studentsCount += 1;
+      if (sh.studentsCount >= 10) sh.active = true;
+      writeCampusData(campus);
+      return send(res, 200, { ok: true, campus });
+    }
+
+    if (url.pathname === "/api/campus/reset" && req.method === "POST") {
+      const campus = readSeed();
+      writeCampusData(campus);
       return send(res, 200, { ok: true, campus });
     }
 

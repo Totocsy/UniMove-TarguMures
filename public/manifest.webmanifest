@@ -1,0 +1,23 @@
+{
+  "name": "UniMove – Mobilitate pentru studenți",
+  "short_name": "UniMove",
+  "description": "Hartă de mobilitate și asistent AI pentru studenții din Târgu Mureș: autobuz live, ridesharing, campus.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070B14",
+  "theme_color": "#0B1120",
+  "lang": "ro",
+  "categories": ["navigation", "travel", "education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Spre facultate", "url": "./#from=gps&to=umfst-main", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Campus", "url": "./#tab=campus", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
