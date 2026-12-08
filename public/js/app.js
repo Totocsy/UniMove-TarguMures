@@ -5,8 +5,8 @@ import { icon } from "./icons.js";
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const MODE_ICON = { bus: "bus", bike: "bike", walk: "walk", car: "car" };
-const MODE_COLOR = { bus: "var(--c-bus)", bike: "var(--c-bike)", walk: "var(--c-walk)", car: "var(--c-car)" };
+const MODE_ICON = { rideshare: "car", bus: "bus", bike: "bike", walk: "walk", car: "car" };
+const MODE_COLOR = { rideshare: "#8B5CF6", bus: "var(--c-bus)", bike: "var(--c-bike)", walk: "var(--c-walk)", car: "var(--c-car)" };
 const TYPE_ICON = { dorm: "home", faculty: "cap", hospital: "hospital", city: "landmark", stop: "stop" };
 const STYLES = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
 const mobileMQ = matchMedia("(max-width: 899px)");
@@ -24,6 +24,8 @@ const state = {
   is3d: !isMobile(), // 3D buildings cost GPU on phones: start in 2D there
   tab: "route", sheet: "half",
   chat: [], ai: "local", busy: false, aiOpen: false, chipsLang: null,
+  campus: { rides: [], shuttles: [] },
+  schedule: [],
 };
 const t = () => I18N[state.lang];
 let engine, map, data, planSeq = 0, popup = null, btn3d = null;
@@ -44,6 +46,8 @@ let FALLBACK_FROM = "camin1";
   initMap();
   checkAI();
   loadWeather();
+  loadCampus();
+  loadDefaultSchedule("med", "mon");
   addBotMessage(t().welcome, { welcome: true });
   if (state.from === "gps" || state.to === "gps") locate(); else plan();
 })();
@@ -88,6 +92,7 @@ function applyI18n() {
   if (state.plan) { renderOptions(); renderSummary(); }
   if (state.tab === "places") renderPlaces();
   if (state.tab === "data") renderInsights();
+  if (state.tab === "campus") renderCampus();
   const first = $("#chatLog .msg.bot[data-welcome]");
   if (first && state.chat.length === 0) first.innerHTML = md(L.welcome);
 }
@@ -163,6 +168,7 @@ function setTab(name) {
   $("#panelBody").scrollTop = 0;
   if (name === "places") renderPlaces();
   if (name === "data") renderInsights();
+  if (name === "campus") renderCampus();
   if (isMobile() && state.sheet === "min" && name !== "route") setSheet("half");
 }
 
@@ -272,7 +278,14 @@ async function plan() {
   if (state.from === state.to) { $("#options").innerHTML = ""; return; }
   if ((state.from === "gps" || state.to === "gps") && state.gps.status !== "ok") return; // locate() will call plan()
   try {
-    const p = await engine.planTrip({ from: state.from, to: state.to, arriveBy: state.arriveBy, conditions: conditions(), lang: state.lang });
+    const p = await engine.planTrip({
+      from: state.from,
+      to: state.to,
+      arriveBy: state.arriveBy,
+      conditions: conditions(),
+      lang: state.lang,
+      rides: state.campus.rides,
+    });
     if (seq !== planSeq) return;
     if (p.error) throw new Error(p.error);
     setPlan(p);
@@ -294,7 +307,7 @@ function setPlan(p, mode) {
 
 function optionDetail(o) {
   const L = t();
-  return { bus: L.busDetail, bike: L.bikeDetail, walk: L.walkDetail, car: L.carDetail }[o.mode](o);
+  return { rideshare: L.rideshareDetail, bus: L.busDetail, bike: L.bikeDetail, walk: L.walkDetail, car: L.carDetail }[o.mode](o);
 }
 const lineChips = (refs) => (refs || []).map((r) => `<span class="line-chip" style="background:${lineColor(r)}">${esc(r)}</span>`).join("");
 
@@ -353,7 +366,7 @@ class Toggle3D {
     c.appendChild(btn3d);
     return c;
   }
-  onRemove() {}
+  onRemove() { }
 }
 
 function initMap() {
@@ -524,7 +537,7 @@ function drawRoute(fit) {
   endMarkers.forEach((m) => m.remove()); endMarkers = [];
   const o = selectedOption();
   if (!o) { map.getSource("um-route").setData(fc([])); return; }
-  const colorFor = (s) => s.kind === "bus" ? s.color : s.kind === "bike" ? "#16A34A" : s.kind === "car" ? "#EA580C" : "#A855F7";
+  const colorFor = (s) => s.kind === "bus" ? s.color : s.kind === "rideshare" ? "#8B5CF6" : s.kind === "bike" ? "#16A34A" : s.kind === "car" ? "#EA580C" : "#A855F7";
   map.getSource("um-route").setData(fc(o.segments.map((s) => ({ type: "Feature", properties: { kind: s.kind, color: colorFor(s) }, geometry: { type: "LineString", coordinates: s.coords } }))));
   const p = state.plan;
   for (const [pt, cls] of [[p.from, "a"], [p.to, "b"]]) {
@@ -736,7 +749,7 @@ function locate() {
           setGps(p2);
           if (moved > 150 && (state.from === "gps" || state.to === "gps")) { fillSelects(); renderGps(); plan(); }
           else renderGps();
-        }, () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
+        }, () => { }, { enableHighAccuracy: true, maximumAge: 15000 });
       }
     },
     (err) => gpsFail(err.code === 1 ? "denied" : "unavailable"),
@@ -781,4 +794,360 @@ function renderGps() {
   el.hidden = !text;
   el.className = `gps-status ${cls}`;
   el.innerHTML = text ? `${icon(cls === "warn" ? "alert" : "nav", 14)}<span>${esc(text)}</span>` : "";
+}
+
+// ---------- SMART CAMPUS: ORAR (.ics), RIDESHARING & SHUTTLE BUS ----------
+const PRESET_SCHEDULES = {
+  med: {
+    mon: [
+      { course: "Anatomie și Embriologie (Curs)", room: "Amfiteatrul Mare • Corp Central", toId: "umfst-main", time: "08:00" },
+      { course: "Fiziologie (Lucrări Practice)", room: "Lab. Fiziologie • Etaj 2", toId: "umfst-main", time: "10:00" },
+      { course: "Semiologie Medicală (Stagiu)", room: "Spitalul Clinic Județean", toId: "spital-jud", time: "12:00" },
+    ],
+    tue: [
+      { course: "Biochimie Medicală", room: "Corp Central • Sala B4", toId: "umfst-main", time: "08:00" },
+      { course: "Histologie și Biologie Celulară", room: "Corp Central • Lab. H2", toId: "umfst-main", time: "11:00" },
+      { course: "Urgențe Medico-Chirurgicale", room: "Spitalul Clinic de Urgență (SMURD)", toId: "spital-urg", time: "14:00" },
+    ],
+    wed: [
+      { course: "Microbiologie și Virusologie", room: "Corp Central • Lab. M1", toId: "umfst-main", time: "08:00" },
+      { course: "Fiziopatologie", room: "Amfiteatrul Mic • Corp Central", toId: "umfst-main", time: "10:00" },
+    ],
+    thu: [
+      { course: "Farmacologie Clinică", room: "Corp Central • Sala 12", toId: "umfst-main", time: "08:00" },
+      { course: "Chirurgie Generală (Stagiu)", room: "Spitalul Clinic Județean", toId: "spital-jud", time: "11:00" },
+    ],
+    fri: [
+      { course: "Genetica Medicală", room: "Centrul de Cercetări • Corp Central", toId: "umfst-main", time: "09:00" },
+      { course: "Cardiologie (Stagiu Clinic)", room: "Spitalul Clinic de Urgență", toId: "spital-urg", time: "12:00" },
+    ],
+  },
+  dent: {
+    mon: [
+      { course: "Morfologia Dinților și Arcadelor", room: "Fac. Medicină Dentară • Lab 1", toId: "umfst-main", time: "08:00" },
+      { course: "Materiale Dentare", room: "Corp Central • Sala D3", toId: "umfst-main", time: "10:00" },
+    ],
+    tue: [
+      { course: "Protetică Dentară Fixă", room: "Clinica Stomatologică • Centru", toId: "centru", time: "08:00" },
+      { course: "Odontoterapie Restauratoare", room: "Corp Central • Lab D2", toId: "umfst-main", time: "12:00" },
+    ],
+    wed: [
+      { course: "Ortodonție și Ortopedie Dento-Facială", room: "Clinica Stomatologică • Centru", toId: "centru", time: "09:00" },
+      { course: "Radiologie Dentară", room: "Corp Central • Sala R1", toId: "umfst-main", time: "12:00" },
+    ],
+    thu: [
+      { course: "Chirurgie Orală și Maxilo-Facială", room: "Spitalul Clinic Județean", toId: "spital-jud", time: "08:00" },
+      { course: "Parodontologie", room: "Corp Central • Sala D4", toId: "umfst-main", time: "11:00" },
+    ],
+    fri: [
+      { course: "Endodonție Clinică", room: "Clinica Stomatologică • Centru", toId: "centru", time: "10:00" },
+    ],
+  },
+  farm: {
+    mon: [
+      { course: "Chimie Farmaceutică", room: "Corp Farmacie • Sala F1", toId: "umfst-main", time: "08:00" },
+      { course: "Farmacognozie și Fitoterapie", room: "Grădina Botanică / Corp Farmacie", toId: "umfst-main", time: "10:00" },
+    ],
+    tue: [
+      { course: "Tehnologie Farmaceutică", room: "Corp Farmacie • Lab T2", toId: "umfst-main", time: "08:00" },
+      { course: "Toxicologie", room: "Corp Central • Sala 14", toId: "umfst-main", time: "12:00" },
+    ],
+    wed: [
+      { course: "Chimie Analitică Instrumentală", room: "Corp Farmacie • Lab A1", toId: "umfst-main", time: "09:00" },
+      { course: "Farmacie Clinică", room: "Spitalul Clinic Județean", toId: "spital-jud", time: "12:00" },
+    ],
+    thu: [
+      { course: "Biofarmacie și Farmacocinetică", room: "Corp Farmacie • Sala F2", toId: "umfst-main", time: "08:00" },
+    ],
+    fri: [
+      { course: "Legislație și Management Farmaceutic", room: "Corp Central • Amfiteatrul 2", toId: "umfst-main", time: "10:00" },
+    ],
+  },
+  ing: {
+    mon: [
+      { course: "Programarea Calculatoarelor & Algoritmi", room: "Campus Nicolae Iorga • Lab C3", toId: "umfst-iorga", time: "08:00" },
+      { course: "Matematici Speciale", room: "Campus Nicolae Iorga • Aula", toId: "umfst-iorga", time: "10:00" },
+      { course: "Baze de Date Relaționale", room: "Campus Nicolae Iorga • Lab C1", toId: "umfst-iorga", time: "14:00" },
+    ],
+    tue: [
+      { course: "Sisteme de Operare (Linux)", room: "Campus Nicolae Iorga • Lab C2", toId: "umfst-iorga", time: "08:00" },
+      { course: "Rețele de Calculatoare", room: "Campus Nicolae Iorga • Sala 204", toId: "umfst-iorga", time: "10:00" },
+    ],
+    wed: [
+      { course: "Ingineria Programării (Software Engineering)", room: "Campus Nicolae Iorga • Aula", toId: "umfst-iorga", time: "10:00" },
+      { course: "Inteligență Artificială", room: "Campus Nicolae Iorga • Lab AI", toId: "umfst-iorga", time: "12:00" },
+    ],
+    thu: [
+      { course: "Electrotehnică și Electronică Aplicată", room: "Campus Nicolae Iorga • Lab E1", toId: "umfst-iorga", time: "08:00" },
+      { course: "Tehnologii Web", room: "Campus Nicolae Iorga • Lab C3", toId: "umfst-iorga", time: "12:00" },
+    ],
+    fri: [
+      { course: "Proiect Colectiv / Practică IT", room: "Campus Nicolae Iorga • Hub", toId: "umfst-iorga", time: "10:00" },
+    ],
+  },
+  lit: {
+    mon: [
+      { course: "Literatură Română Contemporană", room: "Campus Nicolae Iorga • Sala 102", toId: "umfst-iorga", time: "10:00" },
+      { course: "Istoria Ideilor Politice", room: "Campus Nicolae Iorga • Sala 105", toId: "umfst-iorga", time: "12:00" },
+    ],
+    tue: [
+      { course: "Limba Engleză Aplicată / Traductologie", room: "Campus Nicolae Iorga • Lab L1", toId: "umfst-iorga", time: "08:00" },
+      { course: "Comunicare și Relații Publice", room: "Campus Nicolae Iorga • Aula", toId: "umfst-iorga", time: "10:00" },
+    ],
+    wed: [
+      { course: "Istorie Contemporană Universală", room: "Campus Nicolae Iorga • Sala 201", toId: "umfst-iorga", time: "10:00" },
+    ],
+    thu: [
+      { course: "Jurnalism Digital și Media", room: "Campus Nicolae Iorga • Studio", toId: "umfst-iorga", time: "12:00" },
+    ],
+    fri: [
+      { course: "Seminar de Cercetare Filologică", room: "Campus Nicolae Iorga • Sala 104", toId: "umfst-iorga", time: "09:00" },
+    ],
+  },
+  econ: {
+    mon: [
+      { course: "Drept Civil • Partea Generală", room: "Campus Livezeni • Amfiteatrul L1", toId: "umfst-livezeni", time: "08:00" },
+      { course: "Microeconomie și Macroeconomie", room: "Campus Livezeni • Sala 12", toId: "umfst-livezeni", time: "10:00" },
+    ],
+    tue: [
+      { course: "Contabilitate Financiară", room: "Campus Livezeni • Lab EC1", toId: "umfst-livezeni", time: "08:00" },
+      { course: "Drept Constituțional", room: "Campus Livezeni • Amfiteatrul L2", toId: "umfst-livezeni", time: "12:00" },
+    ],
+    wed: [
+      { course: "Finanțe Publice și Corporate", room: "Campus Livezeni • Sala 08", toId: "umfst-livezeni", time: "10:00" },
+      { course: "Marketing Strategic", room: "Campus Livezeni • Sala 15", toId: "umfst-livezeni", time: "14:00" },
+    ],
+    thu: [
+      { course: "Drept Penal • Partea Specială", room: "Campus Livezeni • Amfiteatrul L1", toId: "umfst-livezeni", time: "08:00" },
+      { course: "Managementul Proiectelor Europene", room: "Campus Livezeni • Sala 10", toId: "umfst-livezeni", time: "10:00" },
+    ],
+    fri: [
+      { course: "Clinică Juridică / Proces Simulat", room: "Campus Livezeni • Sala de Judecată", toId: "umfst-livezeni", time: "10:00" },
+    ],
+  },
+};
+
+function loadDefaultSchedule(facKey = "med", dayKey = "mon") {
+  const fac = PRESET_SCHEDULES[facKey] || PRESET_SCHEDULES.med;
+  state.schedule = fac[dayKey] || fac.mon;
+  renderCampus();
+}
+
+function parseIcsText(text) {
+  const events = [];
+  const blocks = text.split("BEGIN:VEVENT");
+  for (let i = 1; i < blocks.length; i++) {
+    const b = blocks[i];
+    const sum = (/SUMMARY[^:]*:(.+)/.exec(b)?.[1] || "Curs UMFST").trim();
+    const loc = (/LOCATION[^:]*:(.+)/.exec(b)?.[1] || "UMFST Corp Central").trim();
+    const dt = /DTSTART[^:]*:\d{8}T(\d{2})(\d{2})/.exec(b);
+    const time = dt ? `${dt[1]}:${dt[2]}` : "08:00";
+    const resolved = engine.resolvePlace(loc) || engine.placeById["umfst-main"];
+    events.push({ course: sum, room: loc, toId: resolved.id, time });
+  }
+  return events.length ? events.slice(0, 8) : PRESET_SCHEDULES.med.mon;
+}
+
+async function loadCampus() {
+  try {
+    const r = await fetch("api/campus");
+    if (r.ok) state.campus = await r.json();
+    else state.campus = await fetch("data/campus_rides.json").then((x) => x.json());
+  } catch {
+    state.campus = await fetch("data/campus_rides.json").then((x) => x.json());
+  }
+  bindCampusForm();
+  renderCampus();
+}
+
+let campusBound = false;
+function bindCampusForm() {
+  if (campusBound) return;
+  campusBound = true;
+
+  const updateSchedFromSelects = () => {
+    const f = $("#groupPresetSel")?.value || "med";
+    const d = $("#dayPresetSel")?.value || "mon";
+    loadDefaultSchedule(f, d);
+  };
+  $("#groupPresetSel")?.addEventListener("change", updateSchedFromSelects);
+  $("#dayPresetSel")?.addEventListener("change", updateSchedFromSelects);
+
+  $("#resetDemoBtn")?.addEventListener("click", async () => {
+    state.campus = await fetch("data/campus_rides.json").then((x) => x.json());
+    renderCampus();
+    plan();
+  });
+
+  $("#icsFileInput")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    state.schedule = parseIcsText(text);
+    renderCampus();
+  });
+
+  const optsHtml = engine.placeList
+    .map((p) => `<option value="${p.id}">${esc(p.name[state.lang])}</option>`)
+    .join("");
+  if ($("#rideFromSel")) $("#rideFromSel").innerHTML = optsHtml;
+  if ($("#rideToSel")) {
+    $("#rideToSel").innerHTML = optsHtml;
+    $("#rideToSel").value = "umfst-main";
+  }
+
+  $("#offerRideForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      driver: $("#rideDriverInp").value.trim(),
+      fromId: $("#rideFromSel").value,
+      toId: $("#rideToSel").value,
+      departAt: $("#rideDepartInp").value,
+      arriveBy: $("#rideArriveInp").value,
+      seats: $("#rideSeatsInp").value,
+      car: $("#rideCarInp").value.trim() || "Auto Student • MS",
+    };
+    try {
+      const r = await fetch("api/campus/rides", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (r.ok) {
+        const res = await r.json();
+        state.campus = res.campus;
+      }
+    } catch {
+      const fromP = engine.resolvePlace(payload.fromId);
+      state.campus.rides.unshift({
+        id: `ride-${Date.now()}`,
+        badge: "@stud.umfst.ro",
+        fromLabel: fromP.name.ro,
+        lat: fromP.lat,
+        lon: fromP.lon,
+        ...payload,
+        seats: Number(payload.seats),
+      });
+    }
+    e.target.reset();
+    renderCampus();
+    plan();
+  });
+}
+
+function renderCampus() {
+  const L = t();
+  // 1. Orar
+  const schedEl = $("#scheduleList");
+  if (schedEl) {
+    schedEl.innerHTML = state.schedule
+      .map(
+        (ev, idx) => `
+      <div class="cov-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div class="cov-name">🕒 ${esc(ev.time)} • ${esc(ev.course)}</div>
+          <div class="cov-sub">📍 ${esc(ev.room)}</div>
+        </div>
+        <button type="button" class="btn btn-primary" data-sched-idx="${idx}" style="white-space:nowrap;padding:6px 10px;font-size:0.8rem;">${esc(L.goToClass)}</button>
+      </div>`
+      )
+      .join("");
+    $$("[data-sched-idx]", schedEl).forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const ev = state.schedule[Number(btn.dataset.schedIdx)];
+        state.to = ev.toId;
+        state.arriveBy = ev.time;
+        fillSelects();
+        syncTimeUI();
+        setTab("route");
+        plan();
+      })
+    );
+  }
+
+  // 2. Rideshare
+  const ridesEl = $("#ridesList");
+  if (ridesEl) {
+    ridesEl.innerHTML = state.campus.rides
+      .map((r) => {
+        const destName = engine.placeShort(engine.resolvePlace(r.toId), state.lang);
+        return `
+      <div class="cov-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div class="cov-name">🚗 ${esc(r.driver)} <span class="badge" style="background:#8B5CF6;color:#fff;">${esc(r.badge)}</span></div>
+          <div class="cov-sub">${esc(r.fromLabel)} → <b>${esc(destName)}</b> (${esc(r.arriveBy)})</div>
+          <div class="cov-sub">Plecare: <b>${esc(r.departAt)}</b> • ${r.seats} locuri • ${esc(r.car)}</div>
+        </div>
+        <button type="button" class="btn btn-soft" data-book-id="${esc(r.id)}" ${r.seats <= 0 ? "disabled" : ""} style="white-space:nowrap;padding:6px 10px;font-size:0.8rem;">
+          ${r.seats > 0 ? esc(L.bookSeat) : "Plin"}
+        </button>
+      </div>`;
+      })
+      .join("");
+    $$("[data-book-id]", ridesEl).forEach((btn) =>
+      btn.addEventListener("click", async () => {
+        const rideId = btn.dataset.bookId;
+        try {
+          const res = await fetch("api/campus/book", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rideId }),
+          });
+          if (res.ok) state.campus = (await res.json()).campus;
+        } catch {
+          const item = state.campus.rides.find((x) => x.id === rideId);
+          if (item && item.seats > 0) item.seats -= 1;
+        }
+        btn.textContent = L.seatBooked;
+        setTimeout(() => {
+          renderCampus();
+          plan();
+        }, 600);
+      })
+    );
+  }
+
+  // 3. Shuttle Bus
+  const shEl = $("#shuttleList");
+  if (shEl) {
+    shEl.innerHTML = state.campus.shuttles
+      .map((s) => {
+        const destName = engine.placeShort(engine.resolvePlace(s.toId), state.lang);
+        const statusBadge = s.active
+          ? `<span class="badge" style="background:#16A34A;color:#fff;">ACTIVAT</span>`
+          : `<span class="badge">${s.studentsCount}/10 studenți</span>`;
+        return `
+      <div class="cov-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div class="cov-name">🚌 ${esc(s.line)} ${statusBadge}</div>
+          <div class="cov-sub">${esc(s.fromName)} → <b>${esc(destName)}</b></div>
+          <div class="cov-sub">Plecare: <b>${esc(s.departAt)}</b> (sosire ${esc(s.arriveBy)}) • ${s.studentsCount}/${s.capacity} locuri</div>
+        </div>
+        <button type="button" class="btn btn-soft" data-sh-id="${esc(s.id)}" style="white-space:nowrap;padding:6px 10px;font-size:0.8rem;">
+          ${esc(L.requestShuttle)}
+        </button>
+      </div>`;
+      })
+      .join("");
+    $$("[data-sh-id]", shEl).forEach((btn) =>
+      btn.addEventListener("click", async () => {
+        const shuttleId = btn.dataset.shId;
+        try {
+          const res = await fetch("api/campus/shuttle-vote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ shuttleId }),
+          });
+          if (res.ok) state.campus = (await res.json()).campus;
+        } catch {
+          const item = state.campus.shuttles.find((x) => x.id === shuttleId);
+          if (item) {
+            item.studentsCount += 1;
+            if (item.studentsCount >= 10) item.active = true;
+          }
+        }
+        renderCampus();
+      })
+    );
+  }
 }

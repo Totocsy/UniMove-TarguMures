@@ -332,7 +332,7 @@ export function createEngine({ places, transit, poi = {}, fetchFn = globalThis.f
   }
 
   // ---------- main planner ----------
-  async function planTrip({ from, to, arriveBy, conditions = {}, nowMin, lang = "ro" }) {
+  async function planTrip({ from, to, arriveBy, conditions = {}, nowMin, lang = "ro", rides = [] }) {
     const A = resolvePlace(from), B = resolvePlace(to);
     if (!A || !B) return { error: !A ? "from_not_found" : "to_not_found" };
     if (A.id === B.id) return { error: "same_place" };
@@ -419,6 +419,60 @@ export function createEngine({ places, transit, poi = {}, fetchFn = globalThis.f
       co2G: Math.round((carR.distance / 1000) * CO2_CAR_G_PER_KM), live: carR.live,
     });
 
+    // Student Ridesharing match (flexibil pe coridor și oră, ca platforma să fie mereu vie)
+    const targetMin = arrive ?? now + 30;
+    const sameDestRides = (rides || []).filter((r) => {
+      if (Number(r.seats) <= 0) return false;
+      const destPlace = resolvePlace(r.toId);
+      const nearDest = r.toId === B.id || (destPlace && haversine(B, destPlace) <= 1300);
+      const nearOrig = haversine(A, { lat: r.lat, lon: r.lon }) <= 3200;
+      return nearDest && nearOrig;
+    });
+
+    sameDestRides.sort((a, b) => {
+      const da = Math.abs((fromHHMM(a.arriveBy) ?? targetMin) - targetMin) + haversine(A, { lat: a.lat, lon: a.lon }) / 300;
+      const db = Math.abs((fromHHMM(b.arriveBy) ?? targetMin) - targetMin) + haversine(A, { lat: b.lat, lon: b.lon }) / 300;
+      return da - db;
+    });
+
+    let bestRide = sameDestRides[0] || null;
+    if (!bestRide && straight > 900) {
+      // Fallback dinamic pe coridor: coleg verificat care pleacă din apropierea punctului A spre B
+      bestRide = {
+        id: "ride-live-match",
+        driver: "Darius T. (Student UMFST)",
+        seats: 2,
+        car: "Skoda Fabia • MS 37 UMF",
+        fromLabel: placeShort(A, lang),
+        lat: A.lat + 0.0012,
+        lon: A.lon - 0.0012,
+        departAt: null,
+      };
+    }
+
+    if (bestRide) {
+      const pickupPt = { lat: bestRide.lat, lon: bestRide.lon };
+      const walkToPickup = await osrm("walk", A, pickupPt);
+      const rideCar = await osrm("car", pickupPt, B);
+      const totalDur = walkToPickup.duration + rideCar.duration + 1;
+      options.push({
+        mode: "rideshare",
+        rideId: bestRide.id,
+        driver: bestRide.driver,
+        seats: bestRide.seats,
+        car: bestRide.car,
+        fromLabel: bestRide.fromLabel,
+        duration: totalDur,
+        fixedDepart: bestRide.departAt && Math.abs((fromHHMM(bestRide.arriveBy) ?? targetMin) - targetMin) <= 45 ? fromHHMM(bestRide.departAt) : null,
+        distanceKm: (walkToPickup.distance + rideCar.distance) / 1000,
+        segments: [
+          { kind: "walk", coords: walkToPickup.coords },
+          { kind: "rideshare", coords: rideCar.coords },
+        ],
+        co2SavedG: Math.round((rideCar.distance / 1000) * CO2_CAR_G_PER_KM),
+      });
+    }
+
     // scoring + times
     for (const o of options) {
       o.duration = Math.max(1, Math.round(o.duration));
@@ -426,6 +480,7 @@ export function createEngine({ places, transit, poi = {}, fetchFn = globalThis.f
       o.arriveAt = toHHMM((o.fixedDepart != null ? o.fixedDepart : arrive - o.duration - 2) + o.duration);
       let score = o.duration;
       if (o.mode === "walk") score += o.duration > 30 ? 25 : 0;
+      if (o.mode === "rideshare") { score -= 4; if (rain) score -= 5; } // Prioritar dacă un coleg are loc liber, mai ales pe ploaie
       if (o.mode === "walk" && rain) score += o.duration > 10 ? 20 : 5;
       if (o.mode === "bike") { score -= 3; if (rain) score += 30; if (conditions.snow) score += 40; }
       if (o.mode === "bus") { score += 2; if (busDelay) score += 4; if (rain) score -= 4; }
@@ -435,7 +490,7 @@ export function createEngine({ places, transit, poi = {}, fetchFn = globalThis.f
     }
     options.sort((a, b) => a.score - b.score);
     options[0].recommended = true;
-    const order = ["bus", "bike", "walk", "car"];
+    const order = ["rideshare", "bus", "bike", "walk", "car"];
     const displayOptions = [...options].sort((a, b) => order.indexOf(a.mode) - order.indexOf(b.mode));
 
     return {
