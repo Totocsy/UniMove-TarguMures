@@ -290,8 +290,9 @@ async function checkAI() {
 }
 function renderEngineBadge() {
   const b = $("#engineBadge");
-  b.textContent = state.ai === "claude" ? t().aiClaude : t().aiLocal;
-  b.classList.toggle("on", state.ai === "claude");
+  const ai = state.ai === "gemini" || state.ai === "claude";
+  b.textContent = state.ai === "gemini" ? "Gemini AI" : state.ai === "claude" ? t().aiClaude : t().aiLocal;
+  b.classList.toggle("on", ai);
 }
 
 // ---------- planning ----------
@@ -653,7 +654,7 @@ function addBotMessage(text, opts = {}) {
     });
     d.appendChild(document.createElement("br")); d.appendChild(b);
   }
-  if (opts.source) { const s = document.createElement("span"); s.className = "src"; s.textContent = opts.source === "claude" ? "Claude AI" : t().aiLocal; d.appendChild(s); }
+  if (opts.source) { const s = document.createElement("span"); s.className = "src"; s.textContent = opts.source === "gemini" ? "Gemini AI" : opts.source === "claude" ? "Claude AI" : t().aiLocal; d.appendChild(s); }
   $("#chatLog").appendChild(d); scrollChat();
   return d;
 }

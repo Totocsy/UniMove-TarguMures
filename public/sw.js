@@ -2,7 +2,7 @@
 // - app shell & data: network-first (always fresh after a deploy), cached copy when offline
 // - map tiles / fonts / maplibre: stale-while-revalidate, capped cache (recently seen areas work offline)
 // - routing / weather / AI APIs: network only (the app has its own fallbacks)
-const VERSION = "um-v8";
+const VERSION = "um-v9";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 const SHELL_FILES = [

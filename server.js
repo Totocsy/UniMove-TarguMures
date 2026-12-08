@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { createEngine, localAgent } from "./public/js/engine.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+// API keys live in .env (git-ignored), never in the browser code
+try { process.loadEnvFile(path.join(here, ".env")); } catch { /* no .env: use the real environment */ }
 const PUBLIC = path.join(here, "public");
 // campus_rides.json is the demo seed (read-only); live changes go to campus_state.json (git-ignored)
 const RIDES_SEED = path.join(PUBLIC, "data", "campus_rides.json");
@@ -14,6 +16,12 @@ const PORT = Number(process.env.ALWAYSDATA_HTTPD_PORT || process.env.PORT) || 51
 const HOST = process.env.ALWAYSDATA_HTTPD_IP || process.env.IP || undefined;
 const ON_HOSTING = Boolean(process.env.ALWAYSDATA_HTTPD_PORT || process.env.IP);
 const MODEL = process.env.UNIMOVE_MODEL || "claude-opus-5-5";
+const BASE_PATH = (process.env.BASE_PATH ?? "/Unimove").replace(/\/$/, "");
+const GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
+let GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+// tried in order when a model is overloaded (503/429) or too slow; only those available to the key are kept
+let GEMINI_CHAIN = [GEMINI_MODEL, "gemini-3.6-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
+const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
 const readJSON = (f) => JSON.parse(fs.readFileSync(path.join(PUBLIC, "data", f), "utf8"));
 const engine = createEngine({
@@ -48,10 +56,27 @@ function writeCampusData(data) {
   try { fs.writeFileSync(RIDES_STATE, JSON.stringify(data, null, 2), "utf8"); } catch { /* read-only disk: keep in memory */ }
 }
 
-// ---------- Claude (optional) ----------
+// ---------- AI provider (optional): Gemini if GEMINI_API_KEY is set, else Claude, else local engine ----------
 let client = null;
 let aiStatus = "local";
-try {
+if (GEMINI_KEY) {
+  aiStatus = "gemini";
+  // make sure the configured model exists for this key; otherwise pick an available Flash model
+  try {
+    const r = await fetch(`${GEMINI_BASE}/models?pageSize=200`, { headers: { "x-goog-api-key": GEMINI_KEY } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const names = ((await r.json()).models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map((m) => m.name.replace(/^models\//, ""));
+    if (!names.includes(GEMINI_MODEL)) {
+      const flash = names.filter((n) => /flash/.test(n) && !/(image|tts|audio|live|lite|exp|embedding)/.test(n));
+      GEMINI_MODEL = flash.find((n) => !/preview/.test(n)) || flash[0] || names[0] || GEMINI_MODEL;
+    }
+    GEMINI_CHAIN = [...new Set([GEMINI_MODEL, ...GEMINI_CHAIN])].filter((n) => names.includes(n));
+  } catch (err) {
+    console.warn("[gemini] could not list models:", err.message);
+  }
+} else try {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const hasCreds =
     process.env.ANTHROPIC_API_KEY ||
@@ -154,10 +179,14 @@ async function runTool(name, input, ctx, state) {
   }
 }
 
+function uiContext(ctx) {
+  const now = new Date();
+  return `[UI context] language=${ctx.lang}; selected from=${ctx.from}; selected to=${ctx.to}; arrive_by=${ctx.arriveBy || "-"}; rain=${Boolean(ctx.conditions?.rain)}; bus_delay=${Boolean(ctx.conditions?.busDelay)}; gps=${ctx.gps ? "yes" : "no"}; local time=${now.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Bucharest" })}`;
+}
+
 async function claudeAgent(messages, ctx) {
   const state = {};
-  const now = new Date();
-  const context = `[UI context] language=${ctx.lang}; selected from=${ctx.from}; selected to=${ctx.to}; arrive_by=${ctx.arriveBy || "-"}; rain=${Boolean(ctx.conditions?.rain)}; bus_delay=${Boolean(ctx.conditions?.busDelay)}; gps=${ctx.gps ? "yes" : "no"}; local time=${now.toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Bucharest" })}`;
+  const context = uiContext(ctx);
   const convo = messages.slice(-10).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 2000) }));
   while (convo.length && convo[0].role !== "user") convo.shift();
   if (!convo.length) throw new Error("empty conversation");
@@ -193,6 +222,77 @@ async function claudeAgent(messages, ctx) {
   return { reply: null, ...state };
 }
 
+// Gemini REST (generateContent) with function calling; same tools and system prompt as Claude
+const GEMINI_TOOLS = [{
+  functionDeclarations: TOOLS.map((t) => {
+    const props = t.input_schema.properties || {};
+    if (!Object.keys(props).length) return { name: t.name, description: t.description };
+    const { additionalProperties, ...schema } = t.input_schema;
+    return { name: t.name, description: t.description, parameters: schema };
+  }),
+}];
+
+async function geminiCall(body, prefer) {
+  const chain = prefer ? [prefer, ...GEMINI_CHAIN.filter((m) => m !== prefer)] : GEMINI_CHAIN;
+  let lastErr;
+  for (const model of chain) {
+    try {
+      const r = await fetch(`${GEMINI_BASE}/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(20000),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (r.ok) return { ...data, _model: model };
+      lastErr = Object.assign(new Error(data.error?.message || `HTTP ${r.status}`), { status: r.status });
+      if (![404, 429, 500, 503, 504].includes(r.status)) throw lastErr; // bad key / bad request: no point retrying
+    } catch (err) {
+      if (err.status && ![404, 429, 500, 503, 504].includes(err.status)) throw err;
+      lastErr = err;
+    }
+    console.warn(`[gemini] ${model} unavailable (${lastErr.status || lastErr.name}), trying next model`);
+  }
+  throw lastErr || new Error("no Gemini model available");
+}
+
+async function geminiAgent(messages, ctx) {
+  const state = {};
+  const contents = messages.slice(-10).map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content || "").slice(0, 2000) }] }));
+  while (contents.length && contents[0].role !== "user") contents.shift();
+  if (!contents.length) throw new Error("empty conversation");
+  const lastMsg = contents[contents.length - 1];
+  lastMsg.parts = [{ text: `${uiContext(ctx)}\n\n${lastMsg.parts[0].text}` }];
+
+  let picked = null;
+  for (let turn = 0; turn < 8; turn++) {
+    const data = await geminiCall({
+      systemInstruction: { parts: [{ text: systemPrompt() }] },
+      contents,
+      tools: GEMINI_TOOLS,
+      generationConfig: { maxOutputTokens: 2048 },
+    }, picked);
+    picked = data._model; // stay on the model that answered for the rest of this conversation turn
+    const cand = data.candidates?.[0];
+    if (!cand?.content?.parts) return { reply: null, refused: cand?.finishReason === "SAFETY" || Boolean(data.promptFeedback?.blockReason), ...state };
+    const parts = cand.content.parts;
+    const calls = parts.filter((p) => p.functionCall);
+    if (!calls.length) {
+      const text = parts.filter((p) => p.text && !p.thought).map((p) => p.text).join("").trim();
+      return { reply: text || null, ...state };
+    }
+    contents.push(cand.content); // keep the model turn as returned (incl. thought signatures)
+    const responses = await Promise.all(calls.map(async ({ functionCall: fc }) => {
+      let response;
+      try { response = { result: await runTool(fc.name, fc.args || {}, ctx, state) }; }
+      catch (err) { response = { error: err.message }; }
+      return { functionResponse: { ...(fc.id ? { id: fc.id } : {}), name: fc.name, response } };
+    }));
+    contents.push({ role: "user", parts: responses });
+  }
+  return { reply: null, ...state };
+}
+
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -220,9 +320,12 @@ async function readBody(req) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
+  // on alwaysdata the app is mounted at /Unimove (the path is passed through): serve it from there too
+  if (BASE_PATH && url.pathname === BASE_PATH) { res.writeHead(301, { Location: `${BASE_PATH}/${url.search}` }); return res.end(); }
+  if (BASE_PATH && url.pathname.startsWith(`${BASE_PATH}/`)) url.pathname = url.pathname.slice(BASE_PATH.length);
   try {
     if (url.pathname === "/api/health") {
-      return send(res, 200, { ok: true, ai: aiStatus, model: aiStatus === "claude" ? MODEL : null });
+      return send(res, 200, { ok: true, ai: aiStatus, model: aiStatus === "gemini" ? GEMINI_MODEL : aiStatus === "claude" ? MODEL : null });
     }
 
     // API nou: listare, adăugare și rezervare Rideshare + Shuttle Bus
@@ -299,7 +402,14 @@ const server = http.createServer(async (req, res) => {
       }
       const messages = Array.isArray(body.messages) ? body.messages : [];
       const last = messages[messages.length - 1]?.content || "";
-      if (client) {
+      if (aiStatus === "gemini") {
+        try {
+          const out = await geminiAgent(messages, ctx);
+          if (out.reply) return send(res, 200, { ...out, source: "gemini" });
+        } catch (err) {
+          console.warn("[gemini] falling back to local engine:", err.status || "", err.message);
+        }
+      } else if (client) {
         try {
           const out = await claudeAgent(messages, ctx);
           if (out.reply) return send(res, 200, { ...out, source: "claude" });
@@ -337,6 +447,6 @@ server.on("error", (err) => {
 });
 server.on("listening", () => {
   console.log(`\n  UniMove Smart Campus rulează pe  http://${HOST || "localhost"}:${port}`);
-  console.log(`  Asistent AI: ${aiStatus === "claude" ? `Claude (${MODEL})` : "motor local (fără cheie API)"}\n`);
+  console.log(`  Asistent AI: ${aiStatus === "gemini" ? `Gemini (${GEMINI_MODEL})` : aiStatus === "claude" ? `Claude (${MODEL})` : "motor local (fără cheie API)"}\n`);
 });
 server.listen(port, HOST);
