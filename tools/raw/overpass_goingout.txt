@@ -1,0 +1,7 @@
+[out:json][timeout:60];
+(
+  nwr["amenity"~"^(bar|pub|nightclub|biergarten|cinema|theatre)$"](46.505,24.50,46.585,24.64);
+  nwr["shop"~"^(mall|department_store)$"](46.505,24.50,46.585,24.64);
+  nwr["leisure"="bowling_alley"](46.505,24.50,46.585,24.64);
+);
+out center tags;

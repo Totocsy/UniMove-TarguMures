@@ -1,0 +1,606 @@
+{
+ "_source": "© OpenStreetMap contributors (ODbL)",
+ "venues": [
+  {
+   "id": "osm-r5971481",
+   "name": "Astoria",
+   "kind": "club",
+   "pos": [
+    24.570048,
+    46.560113
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n1408774079",
+   "name": "Jazz & Blues Club",
+   "kind": "club",
+   "pos": [
+    24.55706,
+    46.552148
+   ],
+   "hours": null,
+   "addr": "Strada Sinaia 3",
+   "web": "https://www.jbclub.ro/"
+  },
+  {
+   "id": "osm-n2036156512",
+   "name": "44th Street",
+   "kind": "bar",
+   "pos": [
+    24.565307,
+    46.550702
+   ],
+   "hours": null,
+   "addr": "Strada Revoluției 44",
+   "web": null
+  },
+  {
+   "id": "osm-n9481667439",
+   "name": "Bar Angela",
+   "kind": "bar",
+   "pos": [
+    24.584437,
+    46.535037
+   ],
+   "hours": "07:00-22:00",
+   "addr": "Bulevardul 1 Decembrie 1918 221",
+   "web": null
+  },
+  {
+   "id": "osm-n11083483128",
+   "name": "Beer Biblioteca",
+   "kind": "bar",
+   "pos": [
+    24.558088,
+    46.540712
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n4318182883",
+   "name": "Berăria Silva",
+   "kind": "bar",
+   "pos": [
+    24.589767,
+    46.537185
+   ],
+   "hours": "Mo-Fr 08:00-03:00; Sa-Su 10:00-03:00",
+   "addr": "Strada Cutezanței 27",
+   "web": null
+  },
+  {
+   "id": "osm-n1626567110",
+   "name": "Bristol Bus Cafe",
+   "kind": "bar",
+   "pos": [
+    24.571032,
+    46.538118
+   ],
+   "hours": "Mo-Fr 08:00-24:00;Sa-Su 10:00-24:00",
+   "addr": "Strada Secerei 4",
+   "web": "http://bristolbuscafe.freewb.ro/"
+  },
+  {
+   "id": "osm-n14196616188",
+   "name": "Cafe Bar Unirii",
+   "kind": "bar",
+   "pos": [
+    24.548863,
+    46.559499
+   ],
+   "hours": "Mo-Su 07:00-20:00",
+   "addr": "Strada Voinicenilor 54A",
+   "web": null
+  },
+  {
+   "id": "osm-n4732587206",
+   "name": "Caffe Bar Holly",
+   "kind": "bar",
+   "pos": [
+    24.578334,
+    46.535202
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n10230620515",
+   "name": "Cloud Shisha Lounge",
+   "kind": "bar",
+   "pos": [
+    24.569841,
+    46.53884
+   ],
+   "hours": "Mo-Su 10:00-00:00",
+   "addr": "Bulevardul 1 Decembrie 1918 99",
+   "web": null
+  },
+  {
+   "id": "osm-n4464672590",
+   "name": "Corner Pub",
+   "kind": "bar",
+   "pos": [
+    24.573944,
+    46.552481
+   ],
+   "hours": "Mo-Su 10:00-00:00",
+   "addr": "Strada Nicolae Grigorescu",
+   "web": null
+  },
+  {
+   "id": "osm-n433733370",
+   "name": "Country Pub",
+   "kind": "bar",
+   "pos": [
+    24.551146,
+    46.542716
+   ],
+   "hours": "Mo-Fr 09:00-22:00;Sa-Su 11:00-22:00",
+   "addr": "Strada Lavandei 2",
+   "web": "http://www.pizzacountrypub.ro/"
+  },
+  {
+   "id": "osm-w173464343",
+   "name": "Crama Românească",
+   "kind": "bar",
+   "pos": [
+    24.574549,
+    46.561194
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n4464653698",
+   "name": "Cuba Club",
+   "kind": "bar",
+   "pos": [
+    24.575177,
+    46.552116
+   ],
+   "hours": "Mo-Su 15:00-03:00",
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n942538156",
+   "name": "Diamond Caffe",
+   "kind": "bar",
+   "pos": [
+    24.591452,
+    46.536109
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n1350069374",
+   "name": "Diamond Pub",
+   "kind": "bar",
+   "pos": [
+    24.592605,
+    46.535553
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-w553745386",
+   "name": "Eva bar",
+   "kind": "bar",
+   "pos": [
+    24.613826,
+    46.520246
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n3933095726",
+   "name": "Extreme Caffe",
+   "kind": "bar",
+   "pos": [
+    24.562278,
+    46.556326
+   ],
+   "hours": "Mo-Fr 07:00-22:00; Sa-Su 08:00-22:00",
+   "addr": "Aleea Carpați 51",
+   "web": null
+  },
+  {
+   "id": "osm-n4119604412",
+   "name": "GCafé",
+   "kind": "bar",
+   "pos": [
+    24.555097,
+    46.542018
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-w173850312",
+   "name": "Gruber",
+   "kind": "bar",
+   "pos": [
+    24.590362,
+    46.53416
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-w105750357",
+   "name": "Hunter's",
+   "kind": "bar",
+   "pos": [
+    24.578251,
+    46.53902
+   ],
+   "hours": "Mo-Fr 08:00-23:00; Sa-Su 10:00-23:00",
+   "addr": "Bulevardul 1 Decembrie 1918 165",
+   "web": null
+  },
+  {
+   "id": "osm-n10565461716",
+   "name": "Norbi Bar",
+   "kind": "bar",
+   "pos": [
+    24.560455,
+    46.532762
+   ],
+   "hours": "Mo-Su 08:00-22:00",
+   "addr": "Strada Suceava 13",
+   "web": null
+  },
+  {
+   "id": "osm-n9484271494",
+   "name": "Prisma Bar",
+   "kind": "bar",
+   "pos": [
+    24.555171,
+    46.550758
+   ],
+   "hours": "07:00-22:00",
+   "addr": "Piața Matei Corvin 1",
+   "web": null
+  },
+  {
+   "id": "osm-n1350069368",
+   "name": "Red Corner",
+   "kind": "bar",
+   "pos": [
+    24.578147,
+    46.535165
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n2823244917",
+   "name": "Rexo Coffee",
+   "kind": "bar",
+   "pos": [
+    24.583724,
+    46.535785
+   ],
+   "hours": "24/7",
+   "addr": null,
+   "web": "http://www.relax-zone.ro/"
+  },
+  {
+   "id": "osm-n8545182160",
+   "name": "Roby Bar",
+   "kind": "bar",
+   "pos": [
+    24.56386,
+    46.55257
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n258668500",
+   "name": "Sörpatika",
+   "kind": "bar",
+   "pos": [
+    24.570429,
+    46.563572
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-w173031885",
+   "name": "Terasa",
+   "kind": "bar",
+   "pos": [
+    24.56013,
+    46.543151
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n3830193031",
+   "name": "Terasa Viziru",
+   "kind": "bar",
+   "pos": [
+    24.548326,
+    46.5632
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n9487070767",
+   "name": "The BackStage",
+   "kind": "bar",
+   "pos": [
+    24.563441,
+    46.544721
+   ],
+   "hours": "Mo-Fr 14:00-22:00; Sa-Su 16:00-22:00",
+   "addr": "Piața Trandafirilor 53",
+   "web": null
+  },
+  {
+   "id": "osm-w105750350",
+   "name": "The BrewGarden",
+   "kind": "bar",
+   "pos": [
+    24.577948,
+    46.539319
+   ],
+   "hours": "12:00-23:00",
+   "addr": "Bulevardul 1 Decembrie 1918 163",
+   "web": "https://www.chinablue.ro/"
+  },
+  {
+   "id": "osm-n530099072",
+   "name": "The Office",
+   "kind": "bar",
+   "pos": [
+    24.564163,
+    46.543068
+   ],
+   "hours": "Mo-Fr 09:00-22:00; Sa-Su 17:00-22:00",
+   "addr": "Strada Bolyai 18",
+   "web": null
+  },
+  {
+   "id": "osm-w88750827",
+   "name": "Vegas Bar",
+   "kind": "bar",
+   "pos": [
+    24.557954,
+    46.537564
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-n316484062",
+   "name": "Zambara Bistro & Lounge",
+   "kind": "bar",
+   "pos": [
+    24.573406,
+    46.550965
+   ],
+   "hours": null,
+   "addr": "Strada Mihai Viteazul 31",
+   "web": null
+  },
+  {
+   "id": "osm-n2678745213",
+   "name": "Zeppelin bistro",
+   "kind": "bar",
+   "pos": [
+    24.550323,
+    46.547817
+   ],
+   "hours": null,
+   "addr": "Strada Tamás Ernő 1",
+   "web": null
+  },
+  {
+   "id": "osm-n4535270395",
+   "name": "Gospomarket",
+   "kind": "mall",
+   "pos": [
+    24.607165,
+    46.518151
+   ],
+   "hours": "Mo-Fr",
+   "addr": "391",
+   "web": "https://gospomarket.ro/"
+  },
+  {
+   "id": "osm-w1066644470",
+   "name": "Happy Shopping",
+   "kind": "mall",
+   "pos": [
+    24.571102,
+    46.534745
+   ],
+   "hours": "Mo-Su 09:00-21:00",
+   "addr": "Strada Predeal 88",
+   "web": null
+  },
+  {
+   "id": "osm-n2723093941",
+   "name": "Luxor",
+   "kind": "mall",
+   "pos": [
+    24.560111,
+    46.545867
+   ],
+   "hours": "Mo-Fr 09:00-20:00; Sa 09:00-14:00",
+   "addr": "Piața Teatrului 1",
+   "web": null
+  },
+  {
+   "id": "osm-n2723093947",
+   "name": "Luxor Junior",
+   "kind": "mall",
+   "pos": [
+    24.561409,
+    46.54631
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-w31530950",
+   "name": "Mureș Mall",
+   "kind": "mall",
+   "pos": [
+    24.557704,
+    46.539913
+   ],
+   "hours": null,
+   "addr": "Piața Victoriei 14",
+   "web": null
+  },
+  {
+   "id": "promenada",
+   "name": "Promenada Mall",
+   "kind": "mall",
+   "pos": [
+    24.51062,
+    46.50879
+   ],
+   "hours": null,
+   "addr": "Cristești / DN15",
+   "web": null,
+   "place": "promenada"
+  },
+  {
+   "id": "osm-n9487277787",
+   "name": "Cinema Arta",
+   "kind": "culture",
+   "pos": [
+    24.559603,
+    46.543313
+   ],
+   "hours": null,
+   "addr": "Piața Trandafirilor 35-37",
+   "web": "http://cinemaarta.ro/"
+  },
+  {
+   "id": "osm-n1790263811",
+   "name": "Cinema City",
+   "kind": "culture",
+   "pos": [
+    24.509632,
+    46.508081
+   ],
+   "hours": null,
+   "addr": null,
+   "web": "https://www.cinemacity.ro/"
+  },
+  {
+   "id": "osm-n7537007224",
+   "name": "Cineplexx",
+   "kind": "culture",
+   "pos": [
+    24.593403,
+    46.529403
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  },
+  {
+   "id": "osm-r5437041",
+   "name": "Palatul Culturii",
+   "kind": "culture",
+   "pos": [
+    24.558023,
+    46.543396
+   ],
+   "hours": null,
+   "addr": "Strada George Enescu 2",
+   "web": null
+  },
+  {
+   "id": "osm-w245320017",
+   "name": "Studio 2.1",
+   "kind": "culture",
+   "pos": [
+    24.549591,
+    46.538433
+   ],
+   "hours": null,
+   "addr": "Strada Frunzei 9",
+   "web": null
+  },
+  {
+   "id": "osm-n1936736854",
+   "name": "Teatrul Ariel",
+   "kind": "culture",
+   "pos": [
+    24.559073,
+    46.545133
+   ],
+   "hours": null,
+   "addr": "Strada Poligrafiei 4",
+   "web": "https://teatrulariel.ro/"
+  },
+  {
+   "id": "osm-w42113694",
+   "name": "Teatrul Național Târgu Mureș",
+   "kind": "culture",
+   "pos": [
+    24.560351,
+    46.546453
+   ],
+   "hours": null,
+   "addr": "Piața Teatrului 1",
+   "web": "https://teatrunational.ro/"
+  },
+  {
+   "id": "osm-n1838594660",
+   "name": "Teatrul Studio",
+   "kind": "culture",
+   "pos": [
+    24.561619,
+    46.542889
+   ],
+   "hours": null,
+   "addr": null,
+   "web": "http://studio.uat.ro/"
+  },
+  {
+   "id": "osm-w173031883",
+   "name": "Teatrul de vară",
+   "kind": "culture",
+   "pos": [
+    24.561031,
+    46.543212
+   ],
+   "hours": null,
+   "addr": null,
+   "web": null
+  }
+ ]
+}

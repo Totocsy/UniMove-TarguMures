@@ -428,3 +428,65 @@ Object.assign(I18N.en, {
   days: { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday" },
   facs: { med: "General Medicine", dent: "Dental Medicine", farm: "Pharmacy", ing: "Engineering & IT", lit: "Sciences & Letters", econ: "Economics & Law" },
 });
+
+// v10: going out (bars, clubs, malls, culture) + group outings
+Object.assign(I18N.ro, {
+  locale: "ro-RO", lyrOut: "Ieșiri",
+  outTitle: "Ieșiri în oraș", outSub: "Baruri, cluburi, mall-uri și cultură din OpenStreetMap.",
+  outAll: "Toate", outKinds: { bar: "Baruri & pub-uri", club: "Cluburi", mall: "Mall-uri", culture: "Cinema & teatru" },
+  outKind: { bar: "Bar / pub", club: "Club", mall: "Mall", culture: "Cinema / teatru" },
+  outHours: (h) => `Program: ${h}`,
+  outNight: "Autobuzele nu circulă după ~22:30: plecați și întoarceți-vă în grup.",
+  outSource: "Date: © OpenStreetMap. Programul poate fi incomplet.",
+  ogTitle: "Ieșiri în grup", ogHint: "Mergeți împreună în oraș și întoarceți-vă tot împreună.",
+  ogCreate: "Organizează o ieșire", ogCreateShort: "Ieșire în grup",
+  ogWhat: "Ce facem?", ogWhatPh: "Ex.: Karaoke după examen", ogVenue: "Unde", ogDate: "Data", ogTime: "Ora", ogMax: "Persoane",
+  ogMeet: "Ne întâlnim la", ogPublish: "Publică ieșirea", ogDefault: "Ieșire în oraș",
+  ogPublished: "Ieșirea a fost publicată!", ogFail: "Nu s-a putut publica ieșirea.",
+  ogToday: "Azi", ogTomorrow: "Mâine",
+  ogMeetAt: (p) => `Întâlnire: ${p}`,
+  ogBack: (m, late, km) => m > 35 ? (late ? `Întoarcere: ~${km} km, fără autobuz noaptea — taxi împărțit sau ridesharing` : `Întoarcere: ~${km} km — autobuz (până la ~22:30) sau ridesharing`) : late ? `Întoarcere: fără autobuz noaptea — ${m} min pe jos împreună sau taxi împărțit` : `Întoarcere: ${m} min pe jos până la punctul de întâlnire`,
+  ogGoing: (n, max) => `${n} din ${max} merg`,
+  ogJoin: "Merg și eu", ogJoined: "Te-ai alăturat grupului!", ogNone: "Nicio ieșire planificată. Organizează tu prima!",
+});
+I18N.ro.groups.out = "Ieșiri în oraș";
+Object.assign(I18N.hu, {
+  locale: "hu-HU", lyrOut: "Szórakozás",
+  outTitle: "Kimozdulás a városban", outSub: "Bárok, klubok, plázák és kultúra az OpenStreetMapből.",
+  outAll: "Mind", outKinds: { bar: "Bárok & pubok", club: "Klubok", mall: "Plázák", culture: "Mozi & színház" },
+  outKind: { bar: "Bár / pub", club: "Klub", mall: "Pláza", culture: "Mozi / színház" },
+  outHours: (h) => `Nyitvatartás: ${h}`,
+  outNight: "Kb. 22:30 után nincs busz: menjetek és jöjjetek vissza együtt.",
+  outSource: "Adatok: © OpenStreetMap. A nyitvatartás hiányos lehet.",
+  ogTitle: "Közös kimozdulások", ogHint: "Menjetek együtt a városba, és együtt is jöjjetek haza.",
+  ogCreate: "Kimozdulás szervezése", ogCreateShort: "Közös program",
+  ogWhat: "Mit csinálunk?", ogWhatPh: "Pl.: Karaoke vizsga után", ogVenue: "Hová", ogDate: "Dátum", ogTime: "Idő", ogMax: "Létszám",
+  ogMeet: "Találkozó", ogPublish: "Közzététel", ogDefault: "Kimozdulás a városban",
+  ogPublished: "A program közzétéve!", ogFail: "Nem sikerült közzétenni.",
+  ogToday: "Ma", ogTomorrow: "Holnap",
+  ogMeetAt: (p) => `Találkozó: ${p}`,
+  ogBack: (m, late, km) => m > 35 ? (late ? `Hazaút: ~${km} km, éjjel nincs busz — közös taxi vagy telekocsi` : `Hazaút: ~${km} km — busz (kb. 22:30-ig) vagy telekocsi`) : late ? `Hazaút: éjjel nincs busz — ${m} perc gyalog együtt vagy közös taxi` : `Hazaút: ${m} perc gyalog a találkozóig`,
+  ogGoing: (n, max) => `${n} / ${max} jön`,
+  ogJoin: "Megyek én is", ogJoined: "Csatlakoztál!", ogNone: "Még nincs program. Szervezd meg te az elsőt!",
+});
+I18N.hu.groups.out = "Szórakozás";
+Object.assign(I18N.en, {
+  locale: "en-GB", lyrOut: "Going out",
+  outTitle: "Going out", outSub: "Bars, clubs, malls and culture from OpenStreetMap.",
+  outAll: "All", outKinds: { bar: "Bars & pubs", club: "Clubs", mall: "Malls", culture: "Cinema & theatre" },
+  outKind: { bar: "Bar / pub", club: "Club", mall: "Mall", culture: "Cinema / theatre" },
+  outHours: (h) => `Hours: ${h}`,
+  outNight: "Buses stop around 22:30: go out and come back as a group.",
+  outSource: "Data: © OpenStreetMap. Opening hours may be incomplete.",
+  ogTitle: "Group outings", ogHint: "Go out together and come back together.",
+  ogCreate: "Organise an outing", ogCreateShort: "Group outing",
+  ogWhat: "What's the plan?", ogWhatPh: "E.g. Karaoke after the exam", ogVenue: "Where", ogDate: "Date", ogTime: "Time", ogMax: "People",
+  ogMeet: "Meet at", ogPublish: "Publish outing", ogDefault: "Night out",
+  ogPublished: "Outing published!", ogFail: "Could not publish the outing.",
+  ogToday: "Today", ogTomorrow: "Tomorrow",
+  ogMeetAt: (p) => `Meet: ${p}`,
+  ogBack: (m, late, km) => m > 35 ? (late ? `Way back: ~${km} km, no buses at night — shared taxi or a student ride` : `Way back: ~${km} km — bus (until ~22:30) or a student ride`) : late ? `Way back: no buses at night — ${m} min walk together or a shared taxi` : `Way back: ${m} min walk to the meeting point`,
+  ogGoing: (n, max) => `${n} of ${max} going`,
+  ogJoin: "I'm in", ogJoined: "You joined the group!", ogNone: "No outings planned yet. Organise the first one!",
+});
+I18N.en.groups.out = "Going out";

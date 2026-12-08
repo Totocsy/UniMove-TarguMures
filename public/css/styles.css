@@ -421,3 +421,14 @@ a.btn { text-decoration: none; }
   .tour-nt { display: none; }
   .tour-head { padding-top: max(10px, env(safe-area-inset-top)); }
 }
+
+/* v10: going out + group outings */
+.pm.out { background: #F59E0B; }
+.out-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.out-n { opacity: .6; font-variant-numeric: tabular-nums; margin-left: 2px; }
+.out-list { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; }
+.cs-hint { margin: -2px 0 10px; font-size: 13px; color: var(--muted); }
+.og-ic { color: #fff; display: grid; place-items: center; }
+.og-back { color: var(--text-2); }
+.og-row .cs-side { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.out-card .guide-campuses { display: flex; flex-wrap: wrap; }

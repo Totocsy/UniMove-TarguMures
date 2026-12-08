@@ -24,7 +24,7 @@
   <link rel="preload" href="data/poi.json" as="fetch" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-  <link href="css/styles.css?v=9" rel="stylesheet" />
+  <link href="css/styles.css?v=10" rel="stylesheet" />
   <script>
     (function () {
       var t = localStorage.getItem("um-theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
@@ -177,11 +177,33 @@
             <h3 class="cs-title" id="csShH"><span class="cs-ic" data-icon="bus"></span><span data-i18n="csShuttle">Shuttle</span></h3>
             <div id="shuttleList" class="cs-list"></div>
           </section>
+
+          <section class="cs-card" aria-labelledby="csOutH">
+            <h3 class="cs-title" id="csOutH"><span class="cs-ic" data-icon="party"></span><span data-i18n="ogTitle">Ieșiri în grup</span></h3>
+            <p class="cs-hint" data-i18n="ogHint">Mergeți împreună în oraș și întoarceți-vă tot împreună.</p>
+            <details class="more cs-offer" id="outingDetails">
+              <summary><span data-icon="users"></span><span data-i18n="ogCreate">Organizează o ieșire</span></summary>
+              <form id="outingForm" class="cs-form">
+                <label><span class="mini-label" data-i18n="ogWhat">Ce facem?</span><input id="ogTitleInp" class="input" required maxlength="60" /></label>
+                <label><span class="mini-label" data-i18n="ogVenue">Unde</span><select id="ogVenueSel" class="select select-sm"></select></label>
+                <div class="cs-grid3">
+                  <label><span class="mini-label" data-i18n="ogDate">Data</span><input id="ogDateInp" class="input" type="date" required /></label>
+                  <label><span class="mini-label" data-i18n="ogTime">Ora</span><input id="ogTimeInp" class="input" type="time" value="20:00" required /></label>
+                  <label><span class="mini-label" data-i18n="ogMax">Persoane</span><input id="ogMaxInp" class="input" type="number" min="2" max="30" value="8" inputmode="numeric" /></label>
+                </div>
+                <label><span class="mini-label" data-i18n="ogMeet">Ne întâlnim la</span><select id="ogMeetSel" class="select select-sm"></select></label>
+                <input id="ogNameInp" class="input" maxlength="40" autocomplete="name" />
+                <button type="submit" class="btn btn-primary" data-i18n="ogPublish">Publică ieșirea</button>
+              </form>
+            </details>
+            <div id="outingList" class="cs-list"></div>
+          </section>
         </section>
 
         <!-- PLACES -->
         <section class="view" id="view-places" role="tabpanel" aria-labelledby="tab-places" hidden>
           <div id="guideBox"></div>
+          <div id="outBox"></div>
           <div class="label" data-i18n="mapLayers">Straturi pe hartă</div>
           <div class="layer-grid" id="layerGrid">
             <label class="layer-chip layer-live"><input type="checkbox" data-layer="live" /><span data-icon="radio"></span><span class="lc-text"><span data-i18n="lyrLive">Autobuze live</span><small id="liveCount"></small></span></label>
@@ -193,6 +215,8 @@
                 data-i18n="lyrBike">Piste</span></label>
             <label class="layer-chip"><input type="checkbox" data-layer="parking" /><span
                 data-icon="parking"></span><span data-i18n="lyrParking">Parcări</span></label>
+            <label class="layer-chip"><input type="checkbox" data-layer="out" /><span data-icon="glass"></span><span
+                data-i18n="lyrOut">Ieșiri</span></label>
           </div>
           <label class="label" for="placeSearch" data-i18n="placesTitle">Locuri</label>
           <input id="placeSearch" class="input" type="search" autocomplete="off" />
@@ -242,7 +266,7 @@
   </main>
 
   <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script type="module" src="js/app.js?v=9"></script>
+  <script type="module" src="js/app.js?v=10"></script>
 </body>
 
 </html>

@@ -1,8 +1,9 @@
-import { createEngine, localAgent } from "./engine.js";
+import { createEngine, localAgent, venuePlaces } from "./engine.js";
 import { I18N } from "./i18n.js";
 import { createLiveBuses, nowMinutes } from "./live.js";
 import { createGuide } from "./guide.js";
 import { createCityHall } from "./cityhall.js";
+import { createGoingOut, OUT_ICON, OUT_COLOR, OUT_KINDS } from "./goingout.js";
 import { icon } from "./icons.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -10,7 +11,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const MODE_ICON = { rideshare: "car", bus: "bus", bike: "bike", walk: "walk", car: "car" };
 const MODE_COLOR = { rideshare: "#8B5CF6", bus: "var(--c-bus)", bike: "var(--c-bike)", walk: "var(--c-walk)", car: "var(--c-car)" };
-const TYPE_ICON = { dorm: "home", faculty: "cap", hospital: "hospital", city: "landmark", stop: "stop" };
+const TYPE_ICON = { dorm: "home", faculty: "cap", hospital: "hospital", city: "landmark", stop: "stop", out: "glass" };
 const STYLES = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
 const mobileMQ = matchMedia("(max-width: 899px)");
 const isMobile = () => mobileMQ.matches;
@@ -23,16 +24,16 @@ const state = {
   gps: { status: "idle", lat: null, lon: null, accuracy: null },
   weatherMode: "live", busDelay: false, liveWeather: null,
   plan: null, selectedMode: null,
-  layers: { live: true, lines: false, stops: true, bike: true, parking: false },
+  layers: { live: true, lines: false, stops: true, bike: true, parking: false, out: false },
   is3d: !isMobile(), // 3D buildings cost GPU on phones: start in 2D there
   tab: "route", sheet: "half",
   chat: [], ai: "local", busy: false, aiOpen: false, chipsLang: null,
-  campus: { rides: [], shuttles: [] },
+  campus: { rides: [], shuttles: [], outings: [] },
   schedule: [],
 };
 const t = () => I18N[state.lang];
 let engine, map, data, planSeq = 0, popup = null, btn3d = null;
-let live = null, guide = null, cityHall = null, initialTab = null;
+let live = null, guide = null, cityHall = null, goingOut = null, initialTab = null;
 // what the feature modules (guide.js, cityhall.js) may use from the app
 const ui = {
   get map() { return map; }, get engine() { return engine; }, state, I18N,
@@ -42,6 +43,7 @@ const ui = {
   moveMap: (fn) => { if (isMobile() && state.sheet !== "min") { setSheet("min", false); setTimeout(fn, 300); } else fn(); },
   isMobile: () => isMobile(), reducedMotion: () => reducedMotion(), goPlace: (id, k) => goPlace(id, k),
   getLog: () => getLog(), toast: (m) => toast(m),
+  closePopup: () => popup?.remove(), applyLayers: () => applyLayerVisibility(), openOutingForm: (id) => openOutingForm(id),
 };
 const markers = {};
 let endMarkers = [];
@@ -51,12 +53,15 @@ let FALLBACK_FROM = "camin1";
 // ---------- boot ----------
 (async function init() {
   readHash(true);
-  const [places, transit, poi] = await Promise.all(["places", "transit", "poi"].map((f) => fetch(`data/${f}.json`).then((r) => r.json())));
+  const [places, transit, poi, out] = await Promise.all(["places", "transit", "poi", "going_out"].map((f) => fetch(`data/${f}.json`).then((r) => r.json()).catch(() => ({}))));
+  // bars, clubs, malls and culture venues become routable places of type "out"
+  places.places.push(...venuePlaces(out.venues || [], new Set(places.places.map((p) => p.id))));
   data = { places, transit, poi };
   engine = createEngine({ places, transit, poi });
   live = createLiveBuses(engine);
   guide = createGuide(ui);
   cityHall = createCityHall(ui);
+  goingOut = createGoingOut(ui);
   hydrateIcons();
   bindUI();
   applyI18n();
@@ -123,7 +128,7 @@ function applyI18n() {
 
 function fillSelects() {
   const L = t();
-  const groups = ["dorm", "faculty", "hospital", "city"];
+  const groups = ["dorm", "faculty", "hospital", "city", "out"];
   const html = groups.map((g) => `<optgroup label="${esc(L.groups[g])}">${engine.placeList.filter((p) => p.type === g).map((p) => `<option value="${p.id}">${esc(p.name[state.lang])}</option>`).join("")}</optgroup>`).join("");
   const gpsLabel = state.gps.status === "ok" ? gpsOptionLabel() : L.myLocation;
   const gpsOpt = `<option value="gps">${esc(gpsLabel)}</option>`;
@@ -461,6 +466,7 @@ function addLayers() {
   addBusLayer();
   guide.addLayers();
   cityHall.addLayers();
+  goingOut.addLayers();
   applyLayerVisibility();
   drawRoute(false);
 
@@ -507,6 +513,7 @@ function applyLayerVisibility() {
   map.setLayoutProperty("um-bike", "visibility", vis(state.layers.bike));
   map.setLayoutProperty("um-parking", "visibility", vis(state.layers.parking));
   map.setLayoutProperty("um-parking-p", "visibility", vis(state.layers.parking));
+  goingOut?.sync();
   tickBuses();
 }
 
@@ -543,6 +550,7 @@ function toggle3d() {
 
 function createPlaceMarkers() {
   for (const p of engine.placeList) {
+    if (p.type === "out") continue; // venues are a map layer (goingout.js), not DOM markers
     const el = document.createElement("button");
     el.type = "button";
     el.className = `pm ${p.type}`;
@@ -710,6 +718,7 @@ function showNearby(res) {
 // ---------- places tab ----------
 function renderPlaces() {
   guide.render($("#guideBox"));
+  goingOut.render($("#outBox"));
   const L = t(), q = engine ? $("#placeSearch").value.trim() : "";
   const nq = q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const match = (p) => !nq || `${p.name.ro} ${p.name.hu} ${p.name.en} ${p.addr}`.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(nq);
@@ -1010,7 +1019,11 @@ function parseIcsText(text) {
 // Campus data lives on the Node server (/api/campus). On plain static hosting (no API) it is
 // kept in the browser instead (localStorage), so booking/publishing/voting still work in a demo.
 const CAMPUS_KEY = "um-campus";
-const seedCampus = () => fetch("data/campus_rides.json", { cache: "no-store" }).then((x) => x.json()).catch(() => ({ rides: [], shuttles: [] }));
+const isoDay = (offset = 0) => new Date(Date.now() + offset * 864e5).toLocaleDateString("sv-SE");
+// seed outings say "in N days": turn that into a real date
+const seedCampus = () => fetch("data/campus_rides.json", { cache: "no-store" }).then((x) => x.json())
+  .then((d) => ({ ...d, outings: (d.outings || []).map(({ inDays, ...o }) => ({ ...o, date: o.date || isoDay(inDays || 0) })) }))
+  .catch(() => ({ rides: [], shuttles: [], outings: [] }));
 let campusServer = false;
 async function loadCampus() {
   try {
@@ -1023,6 +1036,7 @@ async function loadCampus() {
     state.campus = saved?.rides ? saved : await seedCampus();
   }
   state.campus.rides ||= []; state.campus.shuttles ||= [];
+  if (!state.campus.outings) state.campus.outings = campusServer ? [] : (await seedCampus()).outings;
   bindCampusForm();
   renderCampus();
 }
@@ -1054,6 +1068,31 @@ function fillCampusSelects() {
   for (const [sel, def] of [[$("#rideFromSel"), "camin1"], [$("#rideToSel"), "umfst-main"]]) { const v = sel.value || def; sel.innerHTML = opts; sel.value = v; }
   $("#rideDriverInp").placeholder = L.csName;
   $("#rideCarInp").placeholder = L.csCar;
+  // group outings form
+  const ven = $("#ogVenueSel"), meet = $("#ogMeetSel");
+  if (ven) {
+    const v = ven.value;
+    ven.innerHTML = OUT_KINDS.map((k) => `<optgroup label="${esc(L.outKinds[k])}">${goingOut.venues().filter((x) => x.kind === k).map((x) => `<option value="${esc(goingOut.placeId(x))}">${esc(x.name)}</option>`).join("")}</optgroup>`).join("");
+    if (v) ven.value = v;
+    const m = meet.value || "camin1";
+    meet.innerHTML = ["dorm", "faculty"].map((g) => `<optgroup label="${esc(L.groups[g])}">${engine.placeList.filter((p) => p.type === g).map((p) => `<option value="${p.id}">${esc(p.name[state.lang])}</option>`).join("")}</optgroup>`).join("");
+    meet.value = m;
+    $("#ogTitleInp").placeholder = L.ogWhatPh;
+    $("#ogNameInp").placeholder = L.csName;
+    if (!$("#ogDateInp").value) { $("#ogDateInp").value = isoDay(0); $("#ogDateInp").min = isoDay(0); }
+  }
+}
+// open the "organize an outing" form in the Campus tab, optionally with a venue picked
+async function openOutingForm(venueId) {
+  await goingOut.load();
+  setTab("campus");
+  if (isMobile()) setSheet("full");
+  fillCampusSelects();
+  const det = $("#outingDetails");
+  det.open = true;
+  if (venueId) $("#ogVenueSel").value = venueId;
+  det.closest(".cs-card").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  setTimeout(() => $("#ogTitleInp").focus({ preventScroll: true }), 350);
 }
 function bindCampusForm() {
   if (campusBound) return;
@@ -1074,6 +1113,33 @@ function bindCampusForm() {
     if (!file) return;
     state.schedule = parseIcsText(await file.text());
     renderCampus();
+  });
+
+  $("#outingForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      title: $("#ogTitleInp").value.trim(),
+      venueId: $("#ogVenueSel").value,
+      date: $("#ogDateInp").value,
+      time: $("#ogTimeInp").value,
+      meetId: $("#ogMeetSel").value,
+      organizer: $("#ogNameInp").value.trim(),
+      max: $("#ogMaxInp").value,
+    };
+    const ok = await campusAction("api/campus/outings", payload, () => {
+      state.campus.outings.unshift({
+        id: `out-${Date.now()}`, ...payload,
+        title: payload.title.slice(0, 60) || t().ogDefault,
+        organizer: payload.organizer.slice(0, 40) || "Student UMFST",
+        going: 1, max: Math.max(2, Math.min(30, Number(payload.max) || 8)),
+      });
+    });
+    if (!ok) return toast(t().ogFail);
+    e.target.reset();
+    $("#outingDetails").open = false;
+    fillCampusSelects();
+    renderCampus();
+    toast(t().ogPublished);
   });
 
   $("#offerRideForm").addEventListener("submit", async (e) => {
@@ -1183,6 +1249,58 @@ function renderCampus() {
       });
       toast(ok ? L.csJoined : L.full);
       renderCampus();
+    }));
+  }
+
+  // 4. group outings (nights out, mall, cinema): go together, come back together
+  const ogEl = $("#outingList");
+  if (ogEl) {
+    const venue = (id) => goingOut.venues().find((v) => goingOut.placeId(v) === id);
+    const today = isoDay(0), tomorrow = isoDay(1);
+    const dayLabel = (d) => d === today ? L.ogToday : d === tomorrow ? L.ogTomorrow : new Date(`${d}T12:00`).toLocaleDateString(L.locale, { weekday: "short", day: "numeric", month: "short" });
+    const list = [...(state.campus.outings || [])].filter((o) => o.date >= today).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+    ogEl.innerHTML = list.length ? list.map((o) => {
+      const v = venue(o.venueId), meetP = engine.resolvePlace(o.meetId), vp = engine.resolvePlace(o.venueId);
+      const kind = v?.kind || "mall";
+      // walking back to the meeting point: straight line x1.3 at ~4.8 km/h
+      const back = meetP && vp ? Math.max(1, Math.round((Math.hypot((meetP.lat - vp.lat) * 111.2, (meetP.lon - vp.lon) * 76.5) * 1.3 * 1000) / 80)) : null;
+      const late = (Number(o.time.slice(0, 2)) || 0) >= 20;
+      const full = o.going >= o.max;
+      return `
+      <div class="cs-row og-row${full ? " is-full" : ""}">
+        <span class="cs-avatar og-ic" style="background:${OUT_COLOR[kind]}" aria-hidden="true">${icon(OUT_ICON[kind], 18)}</span>
+        <span class="cs-main">
+          <span class="cs-name">${esc(o.title)}</span>
+          <span class="cs-sub">${icon("pin", 13)}<b>${esc(v?.name || vp?.name?.[state.lang] || o.venueId)}</b> • ${icon("calendar", 13)}${esc(dayLabel(o.date))}, <b>${esc(o.time)}</b></span>
+          <span class="cs-sub">${icon("users", 13)}${esc(L.ogMeetAt(meetP ? engine.placeShort(meetP, state.lang) : o.meetId))} • ${esc(o.organizer)}</span>
+          ${back ? `<span class="cs-sub og-back">${icon(late ? "moonStar" : back > 35 ? "bus" : "walk", 13)}${esc(L.ogBack(back, late, Math.round(back * 0.08 * 10) / 10))}</span>` : ""}
+          <span class="cs-progress" role="img" aria-label="${esc(L.ogGoing(o.going, o.max))}"><span style="width:${Math.min(100, Math.round((o.going / o.max) * 100))}%"></span></span>
+          <span class="cs-sub">${esc(L.ogGoing(o.going, o.max))}</span>
+        </span>
+        <span class="cs-side">
+          <button type="button" class="btn btn-soft btn-xs" data-og-join="${esc(o.id)}" ${full ? "disabled" : ""}>${icon("users", 15)}<span>${esc(full ? L.full : L.ogJoin)}</span></button>
+          <button type="button" class="btn btn-ghost btn-xs" data-og-route="${esc(o.id)}">${icon("nav", 15)}<span>${esc(L.go)}</span></button>
+        </span>
+      </div>`;
+    }).join("") : `<p class="ch-note">${esc(L.ogNone)}</p>`;
+    $$("[data-og-join]", ogEl).forEach((btn) => btn.addEventListener("click", async () => {
+      const outingId = btn.dataset.ogJoin;
+      btn.disabled = true;
+      const ok = await campusAction("api/campus/outing-join", { outingId }, () => {
+        const o = state.campus.outings.find((x) => x.id === outingId);
+        if (!o || o.going >= o.max) return false;
+        o.going += 1;
+      });
+      toast(ok ? L.ogJoined : L.full);
+      renderCampus();
+    }));
+    $$("[data-og-route]", ogEl).forEach((btn) => btn.addEventListener("click", () => {
+      const o = state.campus.outings.find((x) => x.id === btn.dataset.ogRoute);
+      if (!o) return;
+      state.from = o.meetId; state.to = o.venueId; state.arriveBy = o.time;
+      fillSelects(); syncTimeUI(); renderGps(); setTab("route");
+      if (isMobile()) setSheet("half");
+      plan();
     }));
   }
 }

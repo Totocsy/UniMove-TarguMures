@@ -3,7 +3,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createEngine, localAgent } from "./public/js/engine.js";
+import { createEngine, localAgent, venuePlaces } from "./public/js/engine.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // API keys live in .env (git-ignored), never in the browser code
@@ -24,18 +24,28 @@ let GEMINI_CHAIN = [GEMINI_MODEL, "gemini-3.6-flash", "gemini-flash-latest", "ge
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
 const readJSON = (f) => JSON.parse(fs.readFileSync(path.join(PUBLIC, "data", f), "utf8"));
+// bars, clubs, malls and culture venues (data/going_out.json) become routable places of type "out"
+const placesData = readJSON("places.json");
+try {
+  const known = new Set(placesData.places.map((p) => p.id));
+  placesData.places.push(...venuePlaces(readJSON("going_out.json").venues, known));
+} catch { /* no venues file */ }
 const engine = createEngine({
-  places: readJSON("places.json"),
+  places: placesData,
   transit: readJSON("transit.json"),
   poi: readJSON("poi.json"),
 });
 
+// seed outings say "in N days"; turn that into a real date
+const isoDay = (offset = 0) => { const d = new Date(Date.now() + offset * 864e5); return d.toLocaleDateString("sv-SE", { timeZone: "Europe/Bucharest" }); };
+const datedOutings = (list) => (Array.isArray(list) ? list : []).map(({ inDays, ...o }) => ({ ...o, date: o.date || isoDay(inDays || 0) }));
+
 function readSeed() {
   try {
     const d = JSON.parse(fs.readFileSync(RIDES_SEED, "utf8"));
-    return { rides: Array.isArray(d.rides) ? d.rides : [], shuttles: Array.isArray(d.shuttles) ? d.shuttles : [] };
+    return { rides: Array.isArray(d.rides) ? d.rides : [], shuttles: Array.isArray(d.shuttles) ? d.shuttles : [], outings: datedOutings(d.outings) };
   } catch {
-    return { rides: [], shuttles: [] };
+    return { rides: [], shuttles: [], outings: [] };
   }
 }
 let campusData = null;
@@ -43,7 +53,7 @@ function readCampusData() {
   if (!campusData) {
     try {
       const d = JSON.parse(fs.readFileSync(RIDES_STATE, "utf8"));
-      campusData = { rides: Array.isArray(d.rides) ? d.rides : [], shuttles: Array.isArray(d.shuttles) ? d.shuttles : [] };
+      campusData = { rides: Array.isArray(d.rides) ? d.rides : [], shuttles: Array.isArray(d.shuttles) ? d.shuttles : [], outings: Array.isArray(d.outings) ? d.outings : readSeed().outings };
     } catch {
       campusData = readSeed();
     }
@@ -141,6 +151,7 @@ Use the tools for any question about routes, times, parking, bike lanes, stops o
 Highlight student carpooling/ridesharing only when plan_trip returns a verified peer ride (seats are booked in the app's "Campus" tab), alongside bus, bike and walking.
 Bus timetables are estimated (Transport Local does not publish GTFS) — mention it briefly when you give bus times.
 The place id "gps" is the user's current GPS position (available when the context says gps=yes). If the user gives no starting point, or says "from here"/"de aici"/"innen", start from the selected "from" place.
+Places of type "out" are bars, clubs, malls, cinemas and theatres; for a night out suggest going as a group (the app's "Campus" tab has group outings) and note that buses stop around 22:30, so plan the way back (walk together, a shared taxi or a student ride).
 Keep answers short (2-5 sentences), with the recommended option first and its exact departure time. Use **bold** for key times, lines and places.
 Known places:
 ${places}`;
@@ -376,6 +387,40 @@ const server = http.createServer(async (req, res) => {
       if (!sh || sh.studentsCount >= sh.capacity) return send(res, 400, { error: "Autobuzul este plin.", campus });
       sh.studentsCount += 1;
       if (sh.studentsCount >= 10) sh.active = true;
+      writeCampusData(campus);
+      return send(res, 200, { ok: true, campus });
+    }
+
+    // group outings: students organise a night out / mall / cinema trip and go (and come back) together
+    if (url.pathname === "/api/campus/outings" && req.method === "POST") {
+      const body = await readBody(req);
+      const campus = readCampusData();
+      const venue = engine.placeById[body.venueId];
+      const meet = engine.placeById[body.meetId];
+      if (!venue || venue.type !== "out" && body.venueId !== "promenada" || !meet) return send(res, 400, { error: "Loc necunoscut.", campus });
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date)) ? String(body.date) : isoDay(0);
+      const outing = {
+        id: `out-${Date.now()}`,
+        title: String(body.title || "Ieșire în oraș").trim().slice(0, 60) || "Ieșire în oraș",
+        venueId: venue.id,
+        date,
+        time: /^\d{2}:\d{2}$/.test(String(body.time)) ? String(body.time) : "20:00",
+        meetId: meet.id,
+        organizer: String(body.organizer || "Student UMFST").trim().slice(0, 40) || "Student UMFST",
+        going: 1,
+        max: Math.max(2, Math.min(30, Number(body.max) || 8)),
+      };
+      campus.outings = [outing, ...(campus.outings || [])].slice(0, 40);
+      writeCampusData(campus);
+      return send(res, 200, { ok: true, outing, campus });
+    }
+
+    if (url.pathname === "/api/campus/outing-join" && req.method === "POST") {
+      const body = await readBody(req);
+      const campus = readCampusData();
+      const o = (campus.outings || []).find((x) => x.id === body.outingId);
+      if (!o || o.going >= o.max) return send(res, 400, { error: "Grupul este complet.", campus });
+      o.going += 1;
       writeCampusData(campus);
       return send(res, 200, { ok: true, campus });
     }

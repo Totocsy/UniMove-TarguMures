@@ -1,0 +1,882 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-08T17:26:07Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 258668500,
+  "lat": 46.5635719,
+  "lon": 24.5704289,
+  "tags": {
+    "amenity": "biergarten",
+    "name": "Sörpatika"
+  }
+},
+{
+  "type": "node",
+  "id": 316484062,
+  "lat": 46.5509649,
+  "lon": 24.5734056,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "31",
+    "addr:street": "Strada Mihai Viteazul",
+    "amenity": "bar",
+    "name": "Zambara Bistro & Lounge",
+    "phone": "+40-726-684444"
+  }
+},
+{
+  "type": "node",
+  "id": 433733370,
+  "lat": 46.5427163,
+  "lon": 24.5511460,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "2",
+    "addr:street": "Strada Lavandei",
+    "amenity": "pub",
+    "name": "Country Pub",
+    "opening_hours": "Mo-Fr 09:00-22:00;Sa-Su 11:00-22:00",
+    "website": "http://www.pizzacountrypub.ro/"
+  }
+},
+{
+  "type": "node",
+  "id": 530099072,
+  "lat": 46.5430685,
+  "lon": 24.5641633,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "18",
+    "addr:street": "Strada Bolyai",
+    "amenity": "pub",
+    "name": "The Office",
+    "opening_hours": "Mo-Fr 09:00-22:00; Sa-Su 17:00-22:00",
+    "outdoor_seating": "yes",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "phone": "+40740147215",
+    "smoking": "outside"
+  }
+},
+{
+  "type": "node",
+  "id": 942538156,
+  "lat": 46.5361089,
+  "lon": 24.5914521,
+  "tags": {
+    "amenity": "bar",
+    "name": "Diamond Caffe"
+  }
+},
+{
+  "type": "node",
+  "id": 1350069368,
+  "lat": 46.5351650,
+  "lon": 24.5781471,
+  "tags": {
+    "amenity": "pub",
+    "name": "Red Corner"
+  }
+},
+{
+  "type": "node",
+  "id": 1350069374,
+  "lat": 46.5355530,
+  "lon": 24.5926049,
+  "tags": {
+    "amenity": "pub",
+    "name": "Diamond Pub"
+  }
+},
+{
+  "type": "node",
+  "id": 1408774079,
+  "lat": 46.5521479,
+  "lon": 24.5570596,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "3",
+    "addr:street": "Strada Sinaia",
+    "amenity": "nightclub",
+    "name": "Jazz & Blues Club",
+    "website": "https://www.jbclub.ro/"
+  }
+},
+{
+  "type": "node",
+  "id": 1626567110,
+  "lat": 46.5381176,
+  "lon": 24.5710317,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "4",
+    "addr:street": "Strada Secerei",
+    "amenity": "pub",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Bristol Bus Cafe",
+    "opening_hours": "Mo-Fr 08:00-24:00;Sa-Su 10:00-24:00",
+    "outdoor_seating": "yes",
+    "phone": "+40-265-525500",
+    "smoking": "yes",
+    "website": "http://bristolbuscafe.freewb.ro/"
+  }
+},
+{
+  "type": "node",
+  "id": 1790263811,
+  "lat": 46.5080813,
+  "lon": 24.5096324,
+  "tags": {
+    "amenity": "cinema",
+    "brand": "Cinema City",
+    "brand:wikidata": "Q543651",
+    "brand:wikipedia": "en:Cinema City International",
+    "email": "targumures@cinemacity.ro",
+    "name": "Cinema City",
+    "phone": "+40-365-423000",
+    "website": "https://www.cinemacity.ro/",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 1838594660,
+  "lat": 46.5428886,
+  "lon": 24.5616186,
+  "tags": {
+    "amenity": "theatre",
+    "name": "Teatrul Studio",
+    "name:ro": "Teatrul Studio",
+    "phone": "+40-265-266281",
+    "website": "http://studio.uat.ro/",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 1936736854,
+  "lat": 46.5451334,
+  "lon": 24.5590731,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "4",
+    "addr:postcode": "540050",
+    "addr:street": "Strada Poligrafiei",
+    "amenity": "theatre",
+    "email": "teatrulariel@yahoo.com",
+    "name": "Teatrul Ariel",
+    "phone": "+40-365-407951",
+    "website": "https://teatrulariel.ro/"
+  }
+},
+{
+  "type": "node",
+  "id": 2036156512,
+  "lat": 46.5507016,
+  "lon": 24.5653068,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "44",
+    "addr:postcode": "540042",
+    "addr:street": "Strada Revoluției",
+    "amenity": "pub",
+    "name": "44th Street"
+  }
+},
+{
+  "type": "node",
+  "id": 2443350173,
+  "lat": 46.5331965,
+  "lon": 24.5888076,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "210",
+    "addr:postcode": "540509",
+    "addr:street": "Bulevardul 1 Decembrie 1918",
+    "air_conditioning": "yes",
+    "amenity": "bar",
+    "brewery": "yes",
+    "min_age": "18",
+    "name": "Bet Cafe Arena",
+    "opening_hours": "Mo-Fr 08:00-22:00",
+    "outdoor_seating": "yes",
+    "payment:cash": "yes",
+    "phone": "+40372035098",
+    "smoking": "outside",
+    "website": "http://www.betcafearena.ro/"
+  }
+},
+{
+  "type": "node",
+  "id": 2678745213,
+  "lat": 46.5478173,
+  "lon": 24.5503227,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "1",
+    "addr:postcode": "540307",
+    "addr:street": "Strada Tamás Ernő",
+    "amenity": "pub",
+    "name": "Zeppelin bistro",
+    "phone": "+40-753-865974"
+  }
+},
+{
+  "type": "node",
+  "id": 2723093941,
+  "lat": 46.5458674,
+  "lon": 24.5601109,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "1",
+    "addr:postcode": "540034",
+    "addr:street": "Piața Teatrului",
+    "name": "Luxor",
+    "opening_hours": "Mo-Fr 09:00-20:00; Sa 09:00-14:00",
+    "phone": "+40265260702",
+    "shop": "mall",
+    "source": "Bing, survey"
+  }
+},
+{
+  "type": "node",
+  "id": 2723093947,
+  "lat": 46.5463101,
+  "lon": 24.5614091,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "name": "Luxor Junior",
+    "shop": "department_store"
+  }
+},
+{
+  "type": "node",
+  "id": 2823244917,
+  "lat": 46.5357848,
+  "lon": 24.5837235,
+  "tags": {
+    "amenity": "pub",
+    "name": "Rexo Coffee",
+    "opening_hours": "24/7",
+    "phone": "+40-748-250000",
+    "sport": "billiards;darts",
+    "website": "http://www.relax-zone.ro/"
+  }
+},
+{
+  "type": "node",
+  "id": 3830193031,
+  "lat": 46.5632003,
+  "lon": 24.5483264,
+  "tags": {
+    "amenity": "bar",
+    "name": "Terasa Viziru"
+  }
+},
+{
+  "type": "node",
+  "id": 3933095726,
+  "lat": 46.5563262,
+  "lon": 24.5622777,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "51",
+    "addr:postcode": "540650",
+    "addr:street": "Aleea Carpați",
+    "amenity": "bar",
+    "brewery": "yes",
+    "min_age": "18",
+    "name": "Extreme Caffe",
+    "opening_hours": "Mo-Fr 07:00-22:00; Sa-Su 08:00-22:00",
+    "outdoor_seating": "yes",
+    "payment:cash": "yes",
+    "smoking": "outside"
+  }
+},
+{
+  "type": "node",
+  "id": 4119604412,
+  "lat": 46.5420180,
+  "lon": 24.5550965,
+  "tags": {
+    "alt_name": "G-Pont",
+    "amenity": "pub",
+    "internet_access": "wlan",
+    "name": "GCafé"
+  }
+},
+{
+  "type": "node",
+  "id": 4318182883,
+  "lat": 46.5371852,
+  "lon": 24.5897670,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "27",
+    "addr:street": "Strada Cutezanței",
+    "amenity": "pub",
+    "name": "Berăria Silva",
+    "opening_hours": "Mo-Fr 08:00-03:00; Sa-Su 10:00-03:00",
+    "outdoor_seating": "yes",
+    "phone": "+40-365-430521"
+  }
+},
+{
+  "type": "node",
+  "id": 4464653698,
+  "lat": 46.5521158,
+  "lon": 24.5751769,
+  "tags": {
+    "amenity": "bar",
+    "internet_access": "wlan",
+    "name": "Cuba Club",
+    "name:en": "Cuba Club",
+    "name:ro": "Cuba Club",
+    "name:tr": "Cuba Kulübü",
+    "opening_hours": "Mo-Su 15:00-03:00"
+  }
+},
+{
+  "type": "node",
+  "id": 4464672590,
+  "lat": 46.5524813,
+  "lon": 24.5739441,
+  "tags": {
+    "addr:street": "Strada Nicolae Grigorescu",
+    "amenity": "pub",
+    "internet_access": "wlan",
+    "name": "Corner Pub",
+    "name:en": "Corner Pub",
+    "name:ro": "Corner Pub",
+    "name:tr": "Corner Pub",
+    "opening_hours": "Mo-Su 10:00-00:00"
+  }
+},
+{
+  "type": "node",
+  "id": 4535270395,
+  "lat": 46.5181512,
+  "lon": 24.6071646,
+  "tags": {
+    "addr:city": "Corunca",
+    "addr:housenumber": "391",
+    "addr:place": "Corunca",
+    "addr:postcode": "547367",
+    "email": "contact@gospomarket.ro",
+    "name": "Gospomarket",
+    "opening_hours": "Mo-Fr",
+    "phone": "0744573830",
+    "shop": "department_store",
+    "website": "https://gospomarket.ro/"
+  }
+},
+{
+  "type": "node",
+  "id": 4732587206,
+  "lat": 46.5352023,
+  "lon": 24.5783337,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "amenity": "pub",
+    "name": "Caffe Bar Holly",
+    "name:ro": "Caffe Bar Holly"
+  }
+},
+{
+  "type": "node",
+  "id": 7537007224,
+  "lat": 46.5294031,
+  "lon": 24.5934028,
+  "tags": {
+    "amenity": "cinema",
+    "brand": "Cineplexx",
+    "brand:wikidata": "Q873340",
+    "brand:wikipedia": "en:Cineplexx Cinemas",
+    "level": "0",
+    "name": "Cineplexx"
+  }
+},
+{
+  "type": "node",
+  "id": 8085187042,
+  "lat": 46.5487867,
+  "lon": 24.5858614,
+  "tags": {
+    "amenity": "theatre",
+    "theatre:type": "amphi"
+  }
+},
+{
+  "type": "node",
+  "id": 8545182160,
+  "lat": 46.5525704,
+  "lon": 24.5638599,
+  "tags": {
+    "amenity": "bar",
+    "name": "Roby Bar"
+  }
+},
+{
+  "type": "node",
+  "id": 9481223138,
+  "lat": 46.5320965,
+  "lon": 24.5574964,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "30",
+    "addr:postcode": "540429",
+    "addr:street": "Bulevardul 1848",
+    "air_conditioning": "yes",
+    "amenity": "bar",
+    "brewery": "yes",
+    "internet_access": "no",
+    "min_age": "18",
+    "name": "Junona Games",
+    "opening_hours": "Mo-Su 08:00-23:00",
+    "outdoor_seating": "yes",
+    "payment:cash": "yes",
+    "smoking": "outside"
+  }
+},
+{
+  "type": "node",
+  "id": 9481667439,
+  "lat": 46.5350373,
+  "lon": 24.5844372,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "221",
+    "addr:postcode": "540545",
+    "addr:street": "Bulevardul 1 Decembrie 1918",
+    "air_conditioning": "no",
+    "amenity": "bar",
+    "brewery": "yes",
+    "name": "Bar Angela",
+    "opening_hours": "07:00-22:00",
+    "outdoor_seating": "yes",
+    "payment:cash": "yes",
+    "smoking": "outside"
+  }
+},
+{
+  "type": "node",
+  "id": 9483865473,
+  "lat": 46.5330240,
+  "lon": 24.5805960,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "92",
+    "addr:postcode": "540519",
+    "addr:street": "Bulevardul Pandurilor",
+    "air_conditioning": "yes",
+    "amenity": "bar",
+    "brewery": "yes",
+    "name": "Junona Games",
+    "opening_hours": "07:00-22:00",
+    "outdoor_seating": "yes",
+    "payment:cash": "yes",
+    "smoking": "outside"
+  }
+},
+{
+  "type": "node",
+  "id": 9484271494,
+  "lat": 46.5507576,
+  "lon": 24.5551712,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "1",
+    "addr:postcode": "540320",
+    "addr:street": "Piața Matei Corvin",
+    "amenity": "bar",
+    "brewery": "no",
+    "name": "Prisma Bar",
+    "opening_hours": "07:00-22:00",
+    "outdoor_seating": "yes",
+    "payment:cash": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9484271501,
+  "lat": 46.5398225,
+  "lon": 24.5460276,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "17",
+    "addr:postcode": "540167",
+    "addr:street": "Piața Albert Metz",
+    "amenity": "bar",
+    "name": "Bar Bet&Win",
+    "opening_hours": "08:00-22:00",
+    "payment:cash": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9487070767,
+  "lat": 46.5447212,
+  "lon": 24.5634406,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "53",
+    "addr:postcode": "540053",
+    "addr:street": "Piața Trandafirilor",
+    "amenity": "pub",
+    "name": "The BackStage",
+    "opening_hours": "Mo-Fr 14:00-22:00; Sa-Su 16:00-22:00",
+    "outdoor_seating": "no",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "smoking": "outside"
+  }
+},
+{
+  "type": "node",
+  "id": 9487277787,
+  "lat": 46.5433128,
+  "lon": 24.5596027,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "35-37",
+    "addr:postcode": "540053",
+    "addr:street": "Piața Trandafirilor",
+    "amenity": "cinema",
+    "name": "Cinema Arta",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "phone": "+40365730920",
+    "screen": "1",
+    "website": "http://cinemaarta.ro/"
+  }
+},
+{
+  "type": "node",
+  "id": 10230620515,
+  "lat": 46.5388401,
+  "lon": 24.5698411,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "99",
+    "addr:postcode": "540445",
+    "addr:street": "Bulevardul 1 Decembrie 1918",
+    "air_conditioning": "yes",
+    "amenity": "bar",
+    "brewery": "yes",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Cloud Shisha Lounge",
+    "opening_hours": "Mo-Su 10:00-00:00",
+    "outdoor_seating": "no",
+    "smoking": "dedicated"
+  }
+},
+{
+  "type": "node",
+  "id": 10565461716,
+  "lat": 46.5327619,
+  "lon": 24.5604548,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "13",
+    "addr:postcode": "540374",
+    "addr:street": "Strada Suceava",
+    "amenity": "bar",
+    "brewery": "yes",
+    "min_age": "18",
+    "name": "Norbi Bar",
+    "opening_hours": "Mo-Su 08:00-22:00",
+    "outdoor_seating": "no",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 11083483128,
+  "lat": 46.5407116,
+  "lon": 24.5580878,
+  "tags": {
+    "amenity": "bar",
+    "name": "Beer Biblioteca"
+  }
+},
+{
+  "type": "node",
+  "id": 14196616188,
+  "lat": 46.5594989,
+  "lon": 24.5488634,
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "54A",
+    "addr:postcode": "540289",
+    "addr:street": "Strada Voinicenilor",
+    "amenity": "bar",
+    "brewery": "various",
+    "name": "Cafe Bar Unirii",
+    "opening_hours": "Mo-Su 07:00-20:00",
+    "outdoor_seating": "yes",
+    "smoking": "outside"
+  }
+},
+{
+  "type": "way",
+  "id": 31530950,
+  "center": {
+    "lat": 46.5399135,
+    "lon": 24.5577045
+  },
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "14",
+    "addr:street": "Piața Victoriei",
+    "building": "retail",
+    "name": "Mureș Mall",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 42113694,
+  "center": {
+    "lat": 46.5464525,
+    "lon": 24.5603507
+  },
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "1",
+    "addr:street": "Piața Teatrului",
+    "amenity": "theatre",
+    "building": "yes",
+    "building:levels": "5",
+    "name": "Teatrul Național Târgu Mureș",
+    "website": "https://teatrunational.ro/",
+    "wikidata": "Q1216680",
+    "wikipedia": "ro:Teatrul Național din Târgu Mureș"
+  }
+},
+{
+  "type": "way",
+  "id": 88750827,
+  "center": {
+    "lat": 46.5375640,
+    "lon": 24.5579543
+  },
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "amenity": "bar",
+    "building": "yes",
+    "building:levels": "1",
+    "name": "Vegas Bar",
+    "name:ro": "Vegas Bar"
+  }
+},
+{
+  "type": "way",
+  "id": 105750350,
+  "center": {
+    "lat": 46.5393188,
+    "lon": 24.5779480
+  },
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "163",
+    "addr:street": "Bulevardul 1 Decembrie 1918",
+    "amenity": "pub",
+    "building": "yes",
+    "cuisine": "pub",
+    "name": "The BrewGarden",
+    "opening_hours": "12:00-23:00",
+    "phone": "+40741664303",
+    "website": "https://www.chinablue.ro/"
+  }
+},
+{
+  "type": "way",
+  "id": 105750357,
+  "center": {
+    "lat": 46.5390196,
+    "lon": 24.5782506
+  },
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "165",
+    "addr:street": "Bulevardul 1 Decembrie 1918",
+    "air_conditioning": "yes",
+    "amenity": "bar",
+    "brewery": "yes",
+    "building": "yes",
+    "internet_access": "wlan",
+    "name": "Hunter's",
+    "opening_hours": "Mo-Fr 08:00-23:00; Sa-Su 10:00-23:00",
+    "outdoor_seating": "yes",
+    "payment:cash": "yes",
+    "payment:debit_cards": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 173031883,
+  "center": {
+    "lat": 46.5432122,
+    "lon": 24.5610307
+  },
+  "tags": {
+    "amenity": "theatre",
+    "name": "Teatrul de vară",
+    "theatre:type": "amphi"
+  }
+},
+{
+  "type": "way",
+  "id": 173031885,
+  "center": {
+    "lat": 46.5431507,
+    "lon": 24.5601304
+  },
+  "tags": {
+    "amenity": "biergarten",
+    "building": "apartments",
+    "name": "Terasa",
+    "name:hu": "Sörkert",
+    "outdoor_seating": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 173464343,
+  "center": {
+    "lat": 46.5611944,
+    "lon": 24.5745493
+  },
+  "tags": {
+    "amenity": "pub",
+    "building": "yes",
+    "name": "Crama Românească",
+    "outdoor_seating": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 173850312,
+  "center": {
+    "lat": 46.5341600,
+    "lon": 24.5903617
+  },
+  "tags": {
+    "amenity": "pub",
+    "building": "yes",
+    "height": "3.5",
+    "name": "Gruber"
+  }
+},
+{
+  "type": "way",
+  "id": 245320017,
+  "center": {
+    "lat": 46.5384329,
+    "lon": 24.5495913
+  },
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "9",
+    "addr:street": "Strada Frunzei",
+    "amenity": "theatre",
+    "building": "yes",
+    "name": "Studio 2.1"
+  }
+},
+{
+  "type": "way",
+  "id": 553745386,
+  "center": {
+    "lat": 46.5202462,
+    "lon": 24.6138263
+  },
+  "tags": {
+    "amenity": "pub",
+    "building": "yes",
+    "name": "Eva bar"
+  }
+},
+{
+  "type": "way",
+  "id": 1066644470,
+  "center": {
+    "lat": 46.5347451,
+    "lon": 24.5711018
+  },
+  "tags": {
+    "addr:city": "Târgu Mureș",
+    "addr:housenumber": "88",
+    "addr:street": "Strada Predeal",
+    "building": "yes",
+    "name": "Happy Shopping",
+    "opening_hours": "Mo-Su 09:00-21:00",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "shop": "mall",
+    "toilets": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1255606487,
+  "center": {
+    "lat": 46.5087959,
+    "lon": 24.5103352
+  },
+  "tags": {
+    "building": "mall",
+    "old_name": "Promenada Mall",
+    "shop": "mall",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "relation",
+  "id": 5437041,
+  "center": {
+    "lat": 46.5433964,
+    "lon": 24.5580226
+  },
+  "tags": {
+    "addr:housenumber": "2",
+    "addr:postcode": "540052",
+    "addr:street": "Strada George Enescu",
+    "amenity": "theatre",
+    "building": "yes",
+    "name": "Palatul Culturii",
+    "name:hu": "Kultúrpalota",
+    "name:ro": "Palatul Culturii",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 5971481,
+  "center": {
+    "lat": 46.5601132,
+    "lon": 24.5700475
+  },
+  "tags": {
+    "amenity": "nightclub",
+    "name": "Astoria",
+    "type": "building"
+  }
+}
+
+  ]
+}

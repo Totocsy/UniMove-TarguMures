@@ -270,5 +270,40 @@
       "capacity": 20,
       "active": true
     }
+  ],
+  "outings": [
+    {
+      "id": "out-1",
+      "title": "Concert jazz după sesiune",
+      "venueId": "osm-n1408774079",
+      "inDays": 2,
+      "time": "21:00",
+      "meetId": "camin1",
+      "organizer": "Bianca T. (Medicină II)",
+      "going": 7,
+      "max": 12
+    },
+    {
+      "id": "out-2",
+      "title": "Seară de board games & bere",
+      "venueId": "osm-w105750350",
+      "inDays": 1,
+      "time": "19:30",
+      "meetId": "camin3",
+      "organizer": "Levente S. (Inginerie III)",
+      "going": 4,
+      "max": 8
+    },
+    {
+      "id": "out-3",
+      "title": "Film + shopping de weekend",
+      "venueId": "osm-n1790263811",
+      "inDays": 3,
+      "time": "17:00",
+      "meetId": "umfst-main",
+      "organizer": "Ioana P. (Farmacie I)",
+      "going": 9,
+      "max": 10
+    }
   ]
 }

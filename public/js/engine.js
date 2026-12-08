@@ -47,6 +47,11 @@ export function headwayAt(minOfDay) {
   return peak ? 12 : 20;
 }
 
+// bars, clubs, malls and culture venues (data/going_out.json) as routable places of type "out"
+export const venuePlaces = (venues, known) => venues
+  .filter((v) => !known.has(v.place || v.id))
+  .map((v) => ({ id: v.id, type: "out", kind: v.kind, lat: v.pos[1], lon: v.pos[0], name: { ro: v.name, hu: v.name, en: v.name }, addr: v.addr || "", aliases: [v.kind] }));
+
 export function createEngine({ places, transit, poi = {}, fetchFn = globalThis.fetch?.bind(globalThis) }) {
   const placeList = places.places;
   const placeById = Object.fromEntries(placeList.map((p) => [p.id, p]));

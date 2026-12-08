@@ -2,12 +2,12 @@
 // - app shell & data: network-first (always fresh after a deploy), cached copy when offline
 // - map tiles / fonts / maplibre: stale-while-revalidate, capped cache (recently seen areas work offline)
 // - routing / weather / AI APIs: network only (the app has its own fallbacks)
-const VERSION = "um-v9";
+const VERSION = "um-v10";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 const SHELL_FILES = [
-  "./", "index.html", "css/styles.css", "js/app.js", "js/engine.js", "js/i18n.js", "js/icons.js", "js/live.js", "js/guide.js", "js/cityhall.js",
-  "data/places.json", "data/transit.json", "data/poi.json", "data/campus_rides.json", "data/campus_guide.json",
+  "./", "index.html", "css/styles.css", "js/app.js", "js/engine.js", "js/i18n.js", "js/icons.js", "js/live.js", "js/guide.js", "js/cityhall.js", "js/goingout.js",
+  "data/places.json", "data/transit.json", "data/poi.json", "data/campus_rides.json", "data/campus_guide.json", "data/going_out.json",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
 ];
 const RUNTIME_HOSTS = ["tiles.openfreemap.org", "unpkg.com", "fonts.googleapis.com", "fonts.gstatic.com"];
